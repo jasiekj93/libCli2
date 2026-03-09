@@ -16,7 +16,6 @@ namespace cli2::programs
     public:
         Pwd() noexcept : Program("pwd", "Print working directory") {}
 
-        int run(const Arguments& args, ProgramContext& ctx) override;
-    };
+        int run(const Arguments& args, ProgramContext& ctx) override;        etl::string_view getSynopsis() const noexcept override;    };
 
 } // namespace cli2::programs

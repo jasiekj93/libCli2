@@ -101,6 +101,15 @@ namespace cli2::internal
         path[pos] = '\0';
     }
 
+    void PathUtils::resolve(etl::string_view cwd,
+                             etl::string_view input,
+                             etl::istring&    result) noexcept
+    {
+        char tmp[Configuration::MAX_PATH_LENGTH];
+        resolve(cwd, input, tmp, sizeof(tmp));
+        result.assign(tmp, ::strlen(tmp));
+    }
+
     etl::string_view PathUtils::basename(etl::string_view path) noexcept
     {
         if (path.empty()) return "";

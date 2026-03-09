@@ -6,13 +6,23 @@
 
 #include <libcli2/programs/Mkdir.hpp>
 #include <libcli2/internal/PathUtils.hpp>
-#include <cstring>
+#include <libcli2/Getopt.hpp>
 
 namespace cli2::programs
 {
+    OptionList Mkdir::getOptions() const noexcept
+    {
+        return {{{ 'p', false, "", "no error if existing, create parents as needed" }}};
+    }
+
+    etl::string_view Mkdir::getSynopsis() const noexcept
+    {
+        return "mkdir [-p] <dir> [dir...]";
+    }
+
     int Mkdir::run(const Arguments& args, ProgramContext& ctx)
     {
-        if (!ctx.fs)
+        if (!ctx.hasFilesystem())
         {
             ctx.error.write("mkdir: no filesystem available\r\n");
             return 1;
@@ -22,41 +32,38 @@ namespace cli2::programs
             ctx.error.write("mkdir: missing operand\r\n");
             return 2;
         }
+        auto& fs = ctx.getFilesystem();
 
-        bool parents  = false;
-        int  firstArg = 1;
-
-        for (int i = 1; i < static_cast<int>(args.size()); ++i)
+        bool parents = false;
+        Getopt opt(args, "p");
+        int c;
+        while ((c = opt.next()) != -1)
         {
-            if (args[i] == "-p") { parents = true; firstArg = i + 1; }
+            if (c == 'p') parents = true;
         }
+        const int firstArg = opt.optind();
 
         int rc = 0;
         for (int i = firstArg; i < static_cast<int>(args.size()); ++i)
         {
-            char path[Configuration::MAX_PATH_LENGTH];
-            internal::PathUtils::resolve(ctx.cwd, args[i], path, sizeof(path));
+            etl::string<Configuration::MAX_PATH_LENGTH> path;
+            internal::PathUtils::resolve(ctx.cwd, args[i], path);
 
             if (parents)
             {
-                char tmp[Configuration::MAX_PATH_LENGTH];
-                ::strncpy(tmp, path, sizeof(tmp) - 1);
-                for (char* p = tmp + 1; *p; ++p)
+                for (size_t k = 1; k <= path.size(); ++k)
                 {
-                    if (*p == '/')
+                    if (k == path.size() || path[k] == '/')
                     {
-                        *p = '\0';
-                        ctx.fs->mkdir(tmp);
-                        *p = '/';
+                        fs.mkdir(etl::string_view(path.data(), k));
                     }
                 }
-                ctx.fs->mkdir(tmp);
             }
             else
             {
-                if (!ctx.fs->mkdir(path))
+                if (!fs.mkdir(path))
                 {
-                    ctx.error.write("mkdir: cannot create '");
+                    ctx.error.write("mkdir: cannot create '" );
                     ctx.error.write(path);
                     ctx.error.write("'\r\n");
                     rc = 1;

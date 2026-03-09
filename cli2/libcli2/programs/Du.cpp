@@ -6,25 +6,39 @@
 
 #include <libcli2/programs/Du.hpp>
 #include <libcli2/OutputStream.hpp>
+#include <libcli2/Getopt.hpp>
 
 namespace cli2::programs
 {
+    OptionList Du::getOptions() const noexcept
+    {
+        return {{{ 'h', false, "", "print sizes in human-readable format (K/M/G)" }}};
+    }
+
+    etl::string_view Du::getSynopsis() const noexcept
+    {
+        return "du [-h]";
+    }
+
     int Du::run(const Arguments& args, ProgramContext& ctx)
     {
-        if (!ctx.fs)
+        if (!ctx.hasFilesystem())
         {
             ctx.error.write("du: no filesystem available\r\n");
             return 1;
         }
+        auto& fs = ctx.getFilesystem();
 
         bool human = false;
-        for (int i = 1; i < static_cast<int>(args.size()); ++i)
+        Getopt opt(args, "h");
+        int c;
+        while ((c = opt.next()) != -1)
         {
-            if (args[i] == "-h") human = true;
+            if (c == 'h') human = true;
         }
 
-        size_t total     = ctx.fs->getBlockCount();
-        size_t allocated = ctx.fs->getAllocatedBlocks();
+        size_t total     = fs.getBlockCount();
+        size_t allocated = fs.getAllocatedBlocks();
         size_t available = (allocated <= total) ? (total - allocated) : 0u;
 
         size_t totalBytes     = total     * BLOCK_SIZE;
@@ -63,12 +77,12 @@ namespace cli2::programs
         }
 
         static const char* units[] = { " B", " K", " M", " G" };
-        size_t val   = bytes;
-        int    unit  = 0;
+        size_t val  = bytes;
+        int    unit = 0;
 
         while (val >= 1024u && unit < 3)
         {
-            val  = val / 1024u;
+            val = val / 1024u;
             ++unit;
         }
 

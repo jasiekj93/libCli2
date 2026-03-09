@@ -17,6 +17,7 @@ namespace cli2::programs
         Rmdir() noexcept : Program("rmdir", "Remove empty directories") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
+        etl::string_view getSynopsis() const noexcept override;
     };
 
 } // namespace cli2::programs

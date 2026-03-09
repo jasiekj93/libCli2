@@ -11,6 +11,7 @@
 
 #include <libcli2/Configuration.hpp>
 #include <etl/string_view.h>
+#include <etl/string.h>
 #include <cstddef>
 
 namespace cli2::internal
@@ -19,13 +20,21 @@ namespace cli2::internal
     {
     public:
         /**
-         * @brief Resolve 'input' relative to 'cwd' into 'result'.
+         * @brief Resolve 'input' relative to 'cwd' into a char buffer.
          *        Does not access the filesystem.
          */
         static void resolve(etl::string_view cwd,
                             etl::string_view input,
                             char*            result,
                             size_t           maxLen) noexcept;
+
+        /**
+         * @brief Resolve 'input' relative to 'cwd' into an etl::string.
+         *        Convenience overload – no manual buffer sizing needed.
+         */
+        static void resolve(etl::string_view cwd,
+                            etl::string_view input,
+                            etl::istring&    result) noexcept;
 
         /**
          * @brief Normalise a path in-place: collapse //, resolve . and ..

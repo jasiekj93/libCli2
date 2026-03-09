@@ -39,5 +39,8 @@ namespace cli2
 
         // Maximum directory entries read by ls / tree
         static constexpr size_t MAX_DIR_ENTRIES     = 64;
+
+        // Maximum options (flags) a single program can declare
+        static constexpr size_t MAX_OPTIONS         = 8;
     };
 }

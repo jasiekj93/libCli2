@@ -5,20 +5,30 @@
  */
 
 #include <libcli2/programs/Echo.hpp>
+#include <libcli2/Getopt.hpp>
 
 namespace cli2::programs
 {
+    OptionList Echo::getOptions() const noexcept
+    {
+        return {{{ 'n', false, "", "do not append trailing newline" }}};
+    }
+
+    etl::string_view Echo::getSynopsis() const noexcept
+    {
+        return "echo [-n] [text...]";
+    }
+
     int Echo::run(const Arguments& args, ProgramContext& ctx)
     {
         bool newline = true;
-        int  first   = 1;
-
-        if (args.size() > 1 && args[1] == "-n")
+        Getopt opt(args, "n");
+        int c;
+        while ((c = opt.next()) != -1)
         {
-            newline = false;
-            first   = 2;
+            if (c == 'n') newline = false;
         }
-
+        const int first = opt.optind();
         for (int i = first; i < static_cast<int>(args.size()); ++i)
         {
             if (i > first) ctx.output.putChar(' ');

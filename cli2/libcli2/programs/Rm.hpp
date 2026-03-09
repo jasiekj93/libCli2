@@ -19,9 +19,11 @@ namespace cli2::programs
         Rm() noexcept : Program("rm", "Remove files or directories") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
+        OptionList       getOptions()  const noexcept override;
+        etl::string_view getSynopsis() const noexcept override;
 
     private:
-        static bool removeRecursive(ProgramContext& ctx, const char* path);
+        static bool removeRecursive(ProgramContext& ctx, etl::string_view path);
     };
 
 } // namespace cli2::programs

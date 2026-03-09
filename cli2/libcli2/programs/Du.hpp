@@ -20,6 +20,8 @@ namespace cli2::programs
         Du() noexcept : Program("du", "Display filesystem disk usage") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
+        OptionList       getOptions()  const noexcept override;
+        etl::string_view getSynopsis() const noexcept override;
 
     private:
         static void writeSize(OutputStream& out, size_t bytes, bool human);

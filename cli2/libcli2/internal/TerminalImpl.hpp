@@ -98,7 +98,13 @@ namespace cli2::internal
 
         // ------------------------------------------------------------------ accessors
 
-        const char* getCwd() const noexcept { return cwd_; }
+        const char* getCwd() const noexcept { return cwd_.c_str(); }
+
+        /** Read-only access to the registered program list. */
+        const etl::vector<Program*, Configuration::MAX_PROGRAMS>& programs() const noexcept
+        {
+            return programs_;
+        }
 
     private:
         // ------------------------------------------------------------------ state
@@ -115,7 +121,7 @@ namespace cli2::internal
         etl::vector<Program*, Configuration::MAX_PROGRAMS> programs_;
 
         etl::string<Configuration::MAX_PROMPT_LENGTH> prompt_{"$ "};
-        char cwd_[Configuration::MAX_PATH_LENGTH];
+        etl::string<Configuration::MAX_PATH_LENGTH>   cwd_;
 
         // One pipe buffer per inter-stage connection (MAX_PIPE_STAGES - 1)
         etl::array<PipeBuffer, Configuration::MAX_PIPE_STAGES - 1> pipes_;

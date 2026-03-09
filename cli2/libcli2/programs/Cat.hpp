@@ -19,6 +19,7 @@ namespace cli2::programs
         Cat() noexcept : Program("cat", "Concatenate and print files") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
+        etl::string_view getSynopsis() const noexcept override;
     };
 
 } // namespace cli2::programs

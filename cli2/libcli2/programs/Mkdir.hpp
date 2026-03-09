@@ -18,6 +18,8 @@ namespace cli2::programs
         Mkdir() noexcept : Program("mkdir", "Create directories") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
+        OptionList       getOptions()  const noexcept override;
+        etl::string_view getSynopsis() const noexcept override;
     };
 
 } // namespace cli2::programs

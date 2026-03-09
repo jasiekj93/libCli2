@@ -7,35 +7,43 @@
 #include <libcli2/programs/Cat.hpp>
 #include <libcli2/internal/PathUtils.hpp>
 #include <libcli2/filesystem/File.hpp>
+#include <etl/array.h>
 #include <etl/span.h>
 
 namespace cli2::programs
 {
+    etl::string_view Cat::getSynopsis() const noexcept
+    {
+        return "cat [file...]";
+    }
+
     int Cat::run(const Arguments& args, ProgramContext& ctx)
     {
         if (args.size() < 2)
         {
-            if (ctx.input)
-                while (!ctx.input->empty())
-                    ctx.output.putChar(ctx.input->getChar());
+            if (ctx.hasInput())
+            {
+                auto& in = ctx.getInput();
+                while (!in.empty())
+                    ctx.output.putChar(in.getChar());
+            }
             return 0;
         }
 
-        if (!ctx.fs)
+        if (!ctx.hasFilesystem())
         {
             ctx.error.write("cat: no filesystem available\r\n");
             return 1;
         }
+        auto& fs = ctx.getFilesystem();
 
         int rc = 0;
         for (size_t i = 1; i < args.size(); ++i)
         {
-            char path[Configuration::MAX_PATH_LENGTH];
-            internal::PathUtils::resolve(ctx.cwd,
-                                         etl::string_view(args[i].c_str(), args[i].size()),
-                                         path, sizeof(path));
+            etl::string<Configuration::MAX_PATH_LENGTH> path;
+            internal::PathUtils::resolve(ctx.cwd, args[i], path);
 
-            auto* file = ctx.fs->createFileHandle(path);
+            auto* file = fs.createFileHandle(path);
             if (!file || !file->open(libcli2::filesystem::File::READ_ONLY))
             {
                 ctx.error.write("cat: ");
@@ -45,10 +53,10 @@ namespace cli2::programs
                 continue;
             }
 
-            uint8_t buf[64];
+            etl::array<uint8_t, 64> buf;
             while (file->tell() < file->getSize())
             {
-                auto n = file->read(etl::span<uint8_t>(buf, sizeof(buf)));
+                auto n = file->read(etl::span<uint8_t>(buf.data(), buf.size()));
                 for (size_t j = 0; j < n; ++j)
                     ctx.output.putChar(static_cast<char>(buf[j]));
             }

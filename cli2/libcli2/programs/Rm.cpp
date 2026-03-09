@@ -7,13 +7,24 @@
 #include <libcli2/programs/Rm.hpp>
 #include <libcli2/internal/PathUtils.hpp>
 #include <libcli2/filesystem/Info.hpp>
-#include <cstdio>
+#include <libcli2/Getopt.hpp>
 
 namespace cli2::programs
 {
+    OptionList Rm::getOptions() const noexcept
+    {
+        return {{{'r', false, "", "remove directories and their contents recursively"},
+                 {'f', false, "", "ignore nonexistent files, never prompt"}}};
+    }
+
+    etl::string_view Rm::getSynopsis() const noexcept
+    {
+        return "rm [-r] [-f] <path> [path...]";
+    }
+
     int Rm::run(const Arguments& args, ProgramContext& ctx)
     {
-        if (!ctx.fs)
+        if (!ctx.hasFilesystem())
         {
             ctx.error.write("rm: no filesystem available\r\n");
             return 1;
@@ -23,33 +34,27 @@ namespace cli2::programs
             ctx.error.write("rm: missing operand\r\n");
             return 2;
         }
+        auto& fs = ctx.getFilesystem();
 
         bool recursive = false;
         bool force     = false;
-        int  firstArg  = 1;
 
-        for (int i = 1; i < static_cast<int>(args.size()); ++i)
+        Getopt opt(args, "rfR");
+        int c;
+        while ((c = opt.next()) != -1)
         {
-            if (args[i][0] == '-')
-            {
-                const char* f = args[i].c_str() + 1;
-                while (*f)
-                {
-                    if (*f == 'r' || *f == 'R') recursive = true;
-                    if (*f == 'f')              force     = true;
-                    ++f;
-                }
-                firstArg = i + 1;
-            }
+            if (c == 'r' || c == 'R') recursive = true;
+            if (c == 'f')             force     = true;
         }
+        const int firstArg = opt.optind();
 
         int rc = 0;
         for (int i = firstArg; i < static_cast<int>(args.size()); ++i)
         {
-            char path[Configuration::MAX_PATH_LENGTH];
-            internal::PathUtils::resolve(ctx.cwd, args[i], path, sizeof(path));
+            etl::string<Configuration::MAX_PATH_LENGTH> path;
+            internal::PathUtils::resolve(ctx.cwd, args[i], path);
 
-            auto info = ctx.fs->getInfo(path);
+            auto info = fs.getInfo(path);
             if (!info.has_value())
             {
                 if (!force)
@@ -75,20 +80,17 @@ namespace cli2::programs
 
             if (isDir)
             {
-                if (!removeRecursive(ctx, path))
+                if (!removeRecursive(ctx, path) && !force)
                 {
-                    if (!force)
-                    {
-                        ctx.error.write("rm: failed to remove '");
-                        ctx.error.write(path);
-                        ctx.error.write("'\r\n");
-                        rc = 1;
-                    }
+                    ctx.error.write("rm: failed to remove '");
+                    ctx.error.write(path);
+                    ctx.error.write("'\r\n");
+                    rc = 1;
                 }
             }
             else
             {
-                if (!ctx.fs->remove(path) && !force)
+                if (!fs.remove(path) && !force)
                 {
                     ctx.error.write("rm: cannot remove '");
                     ctx.error.write(path);
@@ -100,11 +102,12 @@ namespace cli2::programs
         return rc;
     }
 
-    bool Rm::removeRecursive(ProgramContext& ctx, const char* path)
+    bool Rm::removeRecursive(ProgramContext& ctx, etl::string_view path)
     {
-        auto* dir = ctx.fs->createDirectoryHandle(path);
+        auto& fs   = ctx.getFilesystem();
+        auto* dir  = fs.createDirectoryHandle(path);
         if (!dir || !dir->open())
-            return ctx.fs->remove(path);
+            return fs.remove(path);
 
         bool ok = true;
         while (true)
@@ -113,17 +116,20 @@ namespace cli2::programs
             if (!entry.has_value()) break;
             if (entry->name == "." || entry->name == "..") continue;
 
-            char child[Configuration::MAX_PATH_LENGTH];
-            ::snprintf(child, sizeof(child), "%s/%s", path, entry->name.c_str());
+            etl::string<Configuration::MAX_PATH_LENGTH> child;
+            child.assign(path.data(), path.size());
+            child += '/';
+            child += entry->name.c_str();
 
             if (entry->type == libcli2::filesystem::Info::Type::DIRECTORY)
                 ok &= removeRecursive(ctx, child);
             else
-                ok &= ctx.fs->remove(child);
+                ok &= fs.remove(child);
         }
         dir->close();
-        ok &= ctx.fs->remove(path);
+        ok &= fs.remove(path);
         return ok;
     }
 
 } // namespace cli2::programs
+

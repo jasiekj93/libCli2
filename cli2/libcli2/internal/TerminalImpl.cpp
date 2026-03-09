@@ -14,7 +14,7 @@ namespace cli2::internal
     TerminalImpl::TerminalImpl(OutputStream& out) noexcept
         : out_(out), err_(out)
     {
-        ::strncpy(cwd_, "/", sizeof(cwd_));
+        cwd_ = "/";
         lineEditor_.setOutput(out_);
         lineEditor_.setHistory(history_);
     }
@@ -22,7 +22,7 @@ namespace cli2::internal
     TerminalImpl::TerminalImpl(OutputStream& out, OutputStream& err) noexcept
         : out_(out), err_(err)
     {
-        ::strncpy(cwd_, "/", sizeof(cwd_));
+        cwd_ = "/";
         lineEditor_.setOutput(out_);
         lineEditor_.setHistory(history_);
     }
@@ -183,8 +183,13 @@ namespace cli2::internal
             return;
         }
 
-        ProgramContext ctx{stageIn, stageOut, err_, fs_,
-                           etl::string_view(cwd_)};
+        etl::optional<etl::reference_wrapper<InputStream>> optIn;
+        if (stageIn) optIn = etl::reference_wrapper<InputStream>(*stageIn);
+
+        etl::optional<etl::reference_wrapper<libcli2::filesystem::System>> optFs;
+        if (fs_) optFs = etl::reference_wrapper<libcli2::filesystem::System>(*fs_);
+
+        ProgramContext ctx{optIn, stageOut, err_, optFs, cwd_};
         prog->run(stage.args, ctx);
     }
 
@@ -202,8 +207,8 @@ namespace cli2::internal
 
     void TerminalImpl::doBuiltinCd(etl::string_view path) noexcept
     {
-        char resolved[Configuration::MAX_PATH_LENGTH];
-        PathUtils::resolve(etl::string_view(cwd_), path, resolved, sizeof(resolved));
+        etl::string<Configuration::MAX_PATH_LENGTH> resolved;
+        PathUtils::resolve(cwd_, path, resolved);
 
         if (fs_)
         {
@@ -224,8 +229,7 @@ namespace cli2::internal
             }
         }
 
-        ::strncpy(cwd_, resolved, sizeof(cwd_) - 1);
-        cwd_[sizeof(cwd_) - 1] = '\0';
+        cwd_ = resolved;
     }
 
 } // namespace cli2::internal

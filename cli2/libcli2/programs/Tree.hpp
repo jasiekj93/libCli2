@@ -20,15 +20,17 @@ namespace cli2::programs
         Tree() noexcept : Program("tree", "Display directory tree") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
+        OptionList       getOptions()  const noexcept override;
+        etl::string_view getSynopsis() const noexcept override;
 
     private:
         static void walk(ProgramContext& ctx,
-                         const char*    dirPath,
-                         bool           showHidden,
-                         int            depth,
-                         char*          prefix,
-                         size_t&        dirs,
-                         size_t&        files) noexcept;
+                         etl::string_view dirPath,
+                         bool             showHidden,
+                         int              depth,
+                         char*            prefix,
+                         size_t&          dirs,
+                         size_t&          files) noexcept;
     };
 
 } // namespace cli2::programs

@@ -7,12 +7,24 @@
 #include <libcli2/programs/Ls.hpp>
 #include <libcli2/internal/PathUtils.hpp>
 #include <libcli2/filesystem/Info.hpp>
+#include <libcli2/Getopt.hpp>
 
 namespace cli2::programs
 {
+    OptionList Ls::getOptions() const noexcept
+    {
+        return {{{'l', false, "", "long listing format (type + size + name)"},
+                 {'a', false, "", "show hidden files (names starting with '.') "}}};
+    }
+
+    etl::string_view Ls::getSynopsis() const noexcept
+    {
+        return "ls [-l] [-a] [path...]";
+    }
+
     int Ls::run(const Arguments& args, ProgramContext& ctx)
     {
-        if (!ctx.fs)
+        if (!ctx.hasFilesystem())
         {
             ctx.error.write("ls: no filesystem available\r\n");
             return 1;
@@ -20,22 +32,15 @@ namespace cli2::programs
 
         bool longFmt    = false;
         bool showHidden = false;
-        int  firstPath  = 1;
 
-        for (int i = 1; i < static_cast<int>(args.size()); ++i)
+        Getopt opt(args, "la");
+        int c;
+        while ((c = opt.next()) != -1)
         {
-            if (args[i][0] == '-')
-            {
-                const char* f = args[i].c_str() + 1;
-                while (*f)
-                {
-                    if (*f == 'l') longFmt    = true;
-                    if (*f == 'a') showHidden = true;
-                    ++f;
-                }
-                firstPath = i + 1;
-            }
+            if (c == 'l') longFmt    = true;
+            if (c == 'a') showHidden = true;
         }
+        const int firstPath = opt.optind();
 
         if (firstPath >= static_cast<int>(args.size()))
         {
@@ -45,8 +50,8 @@ namespace cli2::programs
         {
             for (int i = firstPath; i < static_cast<int>(args.size()); ++i)
             {
-                char path[Configuration::MAX_PATH_LENGTH];
-                internal::PathUtils::resolve(ctx.cwd, args[i], path, sizeof(path));
+                etl::string<Configuration::MAX_PATH_LENGTH> path;
+                internal::PathUtils::resolve(ctx.cwd, args[i], path);
                 if (static_cast<int>(args.size()) - firstPath > 1)
                 {
                     ctx.output.write(path);
@@ -63,7 +68,7 @@ namespace cli2::programs
                      bool             longFmt,
                      bool             showHidden) noexcept
     {
-        auto* dir = ctx.fs->createDirectoryHandle(path);
+        auto* dir = ctx.getFilesystem().createDirectoryHandle(path);
         if (!dir || !dir->open())
         {
             ctx.error.write("ls: cannot access '");

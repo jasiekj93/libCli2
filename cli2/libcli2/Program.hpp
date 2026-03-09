@@ -9,29 +9,55 @@
 #include <libcli2/InputStream.hpp>
 #include <libcli2/OutputStream.hpp>
 #include <libcli2/Arguments.hpp>
+#include <libcli2/Configuration.hpp>
 #include <libcli2/filesystem/System.hpp>
+
 #include <etl/string_view.h>
+#include <etl/optional.h>
+#include <etl/functional.h>
+#include <etl/vector.h>
 
 namespace cli2
 {
-    /**
-     * @brief Runtime context passed to every program invocation.
-     */
-    struct ProgramContext
+    // -----------------------------------------------------------------------
+    // Option descriptor – used by getOptions() and the man program
+    // -----------------------------------------------------------------------
+    struct OptionInfo
     {
-        InputStream*            input;   ///< stdin  – nullptr if not piped
-        OutputStream&           output;  ///< stdout
-        OutputStream&           error;   ///< stderr (usually the terminal stream)
-        libcli2::filesystem::System* fs; ///< filesystem – nullptr if not mounted
-        etl::string_view        cwd;     ///< current working directory (absolute)
+        char             flag;         ///< short option character, e.g. 'l'
+        bool             hasArg;       ///< whether the option takes an argument
+        etl::string_view metavar;      ///< argument label in usage, e.g. "FILE"
+        etl::string_view description;  ///< one-line description for man
     };
 
-    /**
-     * @brief Abstract base for every CLI program.
-     *
-     * Inherit from this and implement run().  Register your program with
-     * TerminalImpl::addProgram().
-     */
+    using OptionList = etl::vector<OptionInfo, Configuration::MAX_OPTIONS>;
+
+    // -----------------------------------------------------------------------
+    // Runtime context passed to every program invocation
+    // -----------------------------------------------------------------------
+    struct ProgramContext
+    {
+        /// stdin – empty when not piped
+        etl::optional<etl::reference_wrapper<InputStream>>                  input;
+        OutputStream&                                                         output;
+        OutputStream&                                                         error;
+        /// filesystem – empty when not mounted / not available
+        etl::optional<etl::reference_wrapper<libcli2::filesystem::System>>  fs;
+        etl::string_view                                                      cwd;
+
+        bool hasInput()      const noexcept { return input.has_value(); }
+        bool hasFilesystem() const noexcept { return fs.has_value(); }
+
+        InputStream& getInput() const noexcept
+        { return input.value().get(); }
+
+        libcli2::filesystem::System& getFilesystem() const noexcept
+        { return fs.value().get(); }
+    };
+
+    // -----------------------------------------------------------------------
+    // Abstract base for every CLI program
+    // -----------------------------------------------------------------------
     class Program
     {
     public:
@@ -48,6 +74,18 @@ namespace cli2
          * @return      Exit code: 0 = success, non-zero = error.
          */
         virtual int run(const Arguments& args, ProgramContext& ctx) = 0;
+
+        /**
+         * @brief Return accepted options for documentation / man.
+         *        Override in subclasses to describe flags.
+         */
+        virtual OptionList getOptions() const noexcept { return {}; }
+
+        /**
+         * @brief One-line synopsis shown by man, e.g. "ls [-l] [-a] [path...]".
+         *        Override in subclasses.
+         */
+        virtual etl::string_view getSynopsis() const noexcept { return ""; }
 
         etl::string_view getName()        const noexcept { return name_; }
         etl::string_view getDescription() const noexcept { return description_; }

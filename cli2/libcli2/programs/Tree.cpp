@@ -8,49 +8,50 @@
 #include <libcli2/internal/PathUtils.hpp>
 #include <libcli2/filesystem/Info.hpp>
 #include <libcli2/OutputStream.hpp>
+#include <libcli2/Getopt.hpp>
 
 #include <etl/vector.h>
 #include <cstring>
-#include <cstdio>
 
 namespace cli2::programs
 {
+    OptionList Tree::getOptions() const noexcept
+    {
+        return {{{'a', false, "", "show hidden files"}}};
+    }
+
+    etl::string_view Tree::getSynopsis() const noexcept
+    {
+        return "tree [-a] [path]";
+    }
+
     int Tree::run(const Arguments& args, ProgramContext& ctx)
     {
-        if (!ctx.fs)
+        if (!ctx.hasFilesystem())
         {
             ctx.error.write("tree: no filesystem available\r\n");
             return 1;
         }
 
         bool showHidden = false;
-        int  firstArg   = 1;
 
-        for (int i = 1; i < static_cast<int>(args.size()); ++i)
+        Getopt opt(args, "a");
+        int c;
+        while ((c = opt.next()) != -1)
         {
-            if (args[i][0] == '-')
-            {
-                const char* f = args[i].c_str() + 1;
-                while (*f)
-                {
-                    if (*f == 'a') showHidden = true;
-                    ++f;
-                }
-                firstArg = i + 1;
-            }
+            if (c == 'a') showHidden = true;
         }
+        const int firstArg = opt.optind();
 
-        char startPath[Configuration::MAX_PATH_LENGTH];
+        etl::string<Configuration::MAX_PATH_LENGTH> startPath;
 
         if (firstArg < static_cast<int>(args.size()))
         {
-            internal::PathUtils::resolve(ctx.cwd, args[firstArg], startPath, sizeof(startPath));
+            internal::PathUtils::resolve(ctx.cwd, args[firstArg], startPath);
         }
         else
         {
-            size_t n = etl::min(ctx.cwd.size(), sizeof(startPath) - 1);
-            ::memcpy(startPath, ctx.cwd.data(), n);
-            startPath[n] = '\0';
+            startPath.assign(ctx.cwd.data(), ctx.cwd.size());
         }
 
         ctx.output.write(startPath);
@@ -70,17 +71,18 @@ namespace cli2::programs
         return 0;
     }
 
-    void Tree::walk(ProgramContext& ctx,
-                    const char*    dirPath,
-                    bool           showHidden,
-                    int            depth,
-                    char*          prefix,
-                    size_t&        dirs,
-                    size_t&        files) noexcept
+    void Tree::walk(ProgramContext&      ctx,
+                    etl::string_view     dirPath,
+                    bool                 showHidden,
+                    int                  depth,
+                    char*                prefix,
+                    size_t&              dirs,
+                    size_t&              files) noexcept
     {
         if (depth >= MAX_DEPTH) return;
 
-        auto* dir = ctx.fs->createDirectoryHandle(dirPath);
+        auto& fs  = ctx.getFilesystem();
+        auto* dir = fs.createDirectoryHandle(dirPath);
         if (!dir || !dir->open()) return;
 
         etl::vector<libcli2::filesystem::Info, Configuration::MAX_DIR_ENTRIES> entries;
@@ -111,8 +113,10 @@ namespace cli2::programs
             if (isDir)
             {
                 ++dirs;
-                char child[Configuration::MAX_PATH_LENGTH];
-                ::snprintf(child, sizeof(child), "%s/%s", dirPath, entries[i].name.c_str());
+                etl::string<Configuration::MAX_PATH_LENGTH> child;
+                child.assign(dirPath.data(), dirPath.size());
+                child += '/';
+                child += entries[i].name.c_str();
 
                 // Extend prefix
                 const char* ext = isLast ? "    " : "|   ";
@@ -132,3 +136,4 @@ namespace cli2::programs
     }
 
 } // namespace cli2::programs
+
