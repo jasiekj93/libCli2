@@ -50,10 +50,9 @@ namespace cli2
         CTRL_W,  // kill word
     };
 
-    /** A single decoded key event. */
     struct Key
     {
         KeyCode code = KeyCode::NONE;
-        char    ch   = '\0';   ///< printable character (valid when code == PRINTABLE)
+        char ch = '\0';   ///< printable character (valid when code == PRINTABLE)
     };
 }
