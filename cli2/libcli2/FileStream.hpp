@@ -28,6 +28,7 @@ namespace cli2
         virtual ~OutputFileStream() = default;
 
         void putChar(char c) override;
+        void flush()  noexcept override;
 
     private:
         libcli2::filesystem::File& file_;
@@ -46,6 +47,7 @@ namespace cli2
 
         bool empty() const override;
         char getChar() override;
+        char peek() const override;
 
     private:
         libcli2::filesystem::File& file_;

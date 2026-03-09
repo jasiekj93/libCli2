@@ -36,6 +36,8 @@ namespace cli2::internal
 
         char getChar() noexcept override;
 
+        char peek() const noexcept override { return empty() ? '\0' : buf_[head_]; }
+
         size_t available() const noexcept { return size_; }
 
     private:

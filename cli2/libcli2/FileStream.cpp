@@ -17,6 +17,11 @@ namespace cli2
         file_.write(etl::span<const uint8_t>(&byte, 1));
     }
 
+    void OutputFileStream::flush() noexcept
+    {
+        file_.sync();
+    }
+
     // ------------------------------------------------------------------ InputFileStream
 
     bool InputFileStream::empty() const
@@ -28,6 +33,16 @@ namespace cli2
     {
         uint8_t byte = 0;
         file_.read(etl::span<uint8_t>(&byte, 1));
+        return static_cast<char>(byte);
+    }
+
+    char InputFileStream::peek() const
+    {
+        if (empty()) return '\0';
+        uint8_t byte = 0;
+        size_t pos = file_.tell();
+        file_.read(etl::span<uint8_t>(&byte, 1));
+        file_.seek(pos, libcli2::filesystem::File::Origin::BEGGINING);
         return static_cast<char>(byte);
     }
 

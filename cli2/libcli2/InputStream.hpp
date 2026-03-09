@@ -29,6 +29,10 @@ namespace cli2
         /// empty() returns true.
         virtual char getChar() = 0;
 
+        /// Return the next byte without consuming it.  Behaviour is undefined
+        /// when empty() returns true.
+        virtual char peek() const = 0;
+
         // ------------------------------------------------------------------ helpers
 
         /**
@@ -80,5 +84,26 @@ namespace cli2
         }
         return is;
     }
+
+    /**
+     * @brief Manipulator: skip leading whitespace characters.
+     *        Usage:  is >> cli2::ws >> value;
+     */
+    inline InputStream& ws(InputStream& is)
+    {
+        while (!is.empty())
+        {
+            char c = is.peek();
+            if (c == ' ' || c == '\t' || c == '\n' || c == '\r')
+                is.getChar();
+            else
+                break;
+        }
+        return is;
+    }
+
+    /** is >> cli2::ws */
+    inline InputStream& operator>>(InputStream& is, InputStream& (*manip)(InputStream&))
+        { return manip(is); }
 
 } // namespace cli2

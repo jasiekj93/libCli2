@@ -26,6 +26,12 @@ namespace cli2
         /// Write a single byte.  The one method every concrete class must implement.
         virtual void putChar(char c) = 0;
 
+        /**
+         * @brief Flush any internal write buffer to the underlying sink.
+         *        The default implementation is a no-op; override when buffering is used.
+         */
+        virtual void flush() noexcept {}
+
         // ------------------------------------------------------------------ helpers
 
         /** Write a string_view (also accepts const char* via implicit conversion). */
@@ -72,9 +78,12 @@ namespace cli2
         { os.write(v ? "true" : "false"); return os; }
 
     /** Manipulator support:  os << cli2::endl */
-    inline OutputStream& endl(OutputStream& os) { os.newline(); return os; }
+    inline OutputStream& endl(OutputStream& os)  { os.newline(); return os; }
 
-    /** os << cli2::endl */
+    /** Flush the underlying sink:  os << cli2::flush */
+    inline OutputStream& flush(OutputStream& os)  { os.flush();   return os; }
+
+    /** os << cli2::endl  /  os << cli2::flush */
     inline OutputStream& operator<<(OutputStream& os, OutputStream& (*manip)(OutputStream&))
         { return manip(os); }
 

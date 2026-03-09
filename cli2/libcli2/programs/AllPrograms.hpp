@@ -26,6 +26,8 @@
 #include <libcli2/programs/Du.hpp>
 #include <libcli2/programs/Man.hpp>
 #include <libcli2/programs/Ed.hpp>
+#include <libcli2/programs/Touch.hpp>
+#include <libcli2/programs/Hexdump.hpp>
 #include <libcli2/internal/TerminalImpl.hpp>
 
 namespace cli2::programs
@@ -42,8 +44,10 @@ namespace cli2::programs
     inline Rmdir g_rmdir;
     inline Tree  g_tree;
     inline Du    g_du;
-    inline Man   g_man;
-    inline Ed    g_ed;
+    inline Man     g_man;
+    inline Ed      g_ed;
+    inline Touch   g_touch;
+    inline Hexdump g_hexdump;
 
     /**
      * @brief Register all built-in programs with a TerminalImpl instance.
@@ -64,6 +68,8 @@ namespace cli2::programs
         terminal.addProgram(g_man);
         g_ed.setTerminal(terminal);
         terminal.addProgram(g_ed);
+        terminal.addProgram(g_touch);
+        terminal.addProgram(g_hexdump);
     }
 
 } // namespace cli2::programs
