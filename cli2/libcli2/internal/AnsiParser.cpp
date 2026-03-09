@@ -21,6 +21,7 @@ namespace cli2::internal
         case State::NORMAL: handleNormal(c); break;
         case State::ESCAPE: handleEscape(c); break;
         case State::CSI:    handleCsi(c);    break;
+        case State::SS3:    handleSs3(c);    break;
         }
     }
 
@@ -72,10 +73,30 @@ namespace cli2::internal
             csiLen_ = 0;
             return;
         }
+        if (c == 'O')
+        {
+            state_ = State::SS3;
+            return;
+        }
         state_ = State::NORMAL;
         emit(KeyCode::ESCAPE);
         if (c != '\x1B') handleNormal(c);
         else             state_ = State::ESCAPE;
+    }
+
+    void AnsiParser::handleSs3(char c) noexcept
+    {
+        state_ = State::NORMAL;
+        switch (c)
+        {
+        case 'A': emit(KeyCode::ARROW_UP);    return;
+        case 'B': emit(KeyCode::ARROW_DOWN);  return;
+        case 'C': emit(KeyCode::ARROW_RIGHT); return;
+        case 'D': emit(KeyCode::ARROW_LEFT);  return;
+        case 'H': emit(KeyCode::HOME);        return;
+        case 'F': emit(KeyCode::END);         return;
+        default:  return;
+        }
     }
 
     void AnsiParser::handleCsi(char c) noexcept

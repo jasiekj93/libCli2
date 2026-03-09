@@ -31,7 +31,7 @@ namespace cli2::internal
         Key getKey() noexcept;
 
     private:
-        enum class State : uint8_t { NORMAL, ESCAPE, CSI };
+        enum class State : uint8_t { NORMAL, ESCAPE, CSI, SS3 };
 
         State   state_   = State::NORMAL;
         char    csiBuf_[8]{};
@@ -43,6 +43,7 @@ namespace cli2::internal
         void handleNormal(char c) noexcept;
         void handleEscape(char c) noexcept;
         void handleCsi(char c) noexcept;
+        void handleSs3(char c) noexcept;
     };
 
 } // namespace cli2::internal
