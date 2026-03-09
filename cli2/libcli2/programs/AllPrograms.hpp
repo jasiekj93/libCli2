@@ -25,6 +25,7 @@
 #include <libcli2/programs/Tree.hpp>
 #include <libcli2/programs/Du.hpp>
 #include <libcli2/programs/Man.hpp>
+#include <libcli2/programs/Ed.hpp>
 #include <libcli2/internal/TerminalImpl.hpp>
 
 namespace cli2::programs
@@ -42,6 +43,7 @@ namespace cli2::programs
     inline Tree  g_tree;
     inline Du    g_du;
     inline Man   g_man;
+    inline Ed    g_ed;
 
     /**
      * @brief Register all built-in programs with a TerminalImpl instance.
@@ -60,6 +62,8 @@ namespace cli2::programs
         terminal.addProgram(g_du);
         g_man.setTerminal(terminal);
         terminal.addProgram(g_man);
+        g_ed.setTerminal(terminal);
+        terminal.addProgram(g_ed);
     }
 
 } // namespace cli2::programs

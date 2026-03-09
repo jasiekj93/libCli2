@@ -50,13 +50,20 @@ namespace cli2::internal
         ansiParser_.feed(c);
         while (ansiParser_.hasKey())
         {
-            lineEditor_.handleKey(ansiParser_.getKey());
+            Key key = ansiParser_.getKey();
+            if (rawKeyFn_)
+            {
+                rawKeyFn_(rawKeyCtx_, key);
+                continue;
+            }
+            lineEditor_.handleKey(key);
             if (lineEditor_.isComplete())
             {
                 if (!lineEditor_.wasAborted())
                     executeLine(lineEditor_.getLine());
                 lineEditor_.reset();
-                showPrompt();
+                if (!rawKeyFn_)   // program may have activated raw mode during execution
+                    showPrompt();
             }
         }
     }

@@ -106,6 +106,36 @@ namespace cli2::internal
             return programs_;
         }
 
+        // ------------------------------------------------------------------ raw-mode support
+
+        /**
+         * @brief Callback type for programs that take over raw key input (e.g. "ed").
+         * @param ctx  Opaque pointer supplied to setRawKeyHandler.
+         * @param key  The decoded key.
+         */
+        using RawKeyHandler = void(*)(void* ctx, const Key& key);
+
+        /** Install a raw key handler. While active, keys bypass LineEditor. */
+        void setRawKeyHandler(RawKeyHandler fn, void* ctx) noexcept
+        {
+            rawKeyFn_  = fn;
+            rawKeyCtx_ = ctx;
+        }
+
+        /** Remove the raw key handler and return to normal line-editing mode. */
+        void clearRawKeyHandler() noexcept
+        {
+            rawKeyFn_  = nullptr;
+            rawKeyCtx_ = nullptr;
+        }
+
+        /** Show the prompt again (call from a raw-mode program on exit). */
+        void reprompt() noexcept
+        {
+            lineEditor_.reset();
+            showPrompt();
+        }
+
     private:
         // ------------------------------------------------------------------ state
 
@@ -125,6 +155,9 @@ namespace cli2::internal
 
         // One pipe buffer per inter-stage connection (MAX_PIPE_STAGES - 1)
         etl::array<PipeBuffer, Configuration::MAX_PIPE_STAGES - 1> pipes_;
+
+        RawKeyHandler rawKeyFn_  = nullptr;
+        void*         rawKeyCtx_ = nullptr;
 
         // ------------------------------------------------------------------ private methods
 
