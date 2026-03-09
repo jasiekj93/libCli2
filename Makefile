@@ -30,10 +30,11 @@ internal_library_names = \
 
 # Project subprograms
 program_names = \
+example \
 
 # Project libraries
 library_names = \
-cli2
+cli2 \
 
 # optimalization flags
 # export debug_optimalization := 

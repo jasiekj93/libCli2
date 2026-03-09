@@ -6,7 +6,7 @@
  * @date 09-03-2026
  */
 
-#include <etl/map.h>
+#include <etl/string.h>
 
 #include <libcli2/Configuration.hpp>
 #include <libcli2/Program.hpp>
@@ -19,5 +19,7 @@ namespace cli2
         virtual ~Terminal() = default;
 
         virtual void processChar(char c) = 0;
+
+        virtual void setPrompt(etl::string_view) = 0;
     };
 }
