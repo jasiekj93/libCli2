@@ -134,6 +134,9 @@ namespace cli2::internal
         void runStage(Stage& stage, InputStream* stageIn, OutputStream& stageOut) noexcept;
         Program* findProgram(const char* name) const noexcept;
         void doBuiltinCd(etl::string_view path) noexcept;
+
+        /** Tab-completion callback passed to LineEditor. */
+        static bool doComplete(void* ctx, etl::string_view prefix, etl::istring& out) noexcept;
     };
 
 } // namespace cli2::internal

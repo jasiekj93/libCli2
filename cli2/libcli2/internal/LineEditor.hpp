@@ -31,8 +31,18 @@ namespace cli2::internal
 
         LineEditor() = default;
 
-        void setOutput (OutputStream& out) noexcept { out_  = &out;  }
-        void setHistory(History&     hist) noexcept { hist_ = &hist; }
+        /**
+         * @brief Callback invoked when TAB is pressed.
+         * @param ctx     Opaque context pointer (e.g. TerminalImpl*).
+         * @param prefix  The current first-word prefix typed so far.
+         * @param out     Receives the completed program name on success.
+         * @return true if a unique completion was found.
+         */
+        using Completer = bool(*)(void* ctx, etl::string_view prefix, etl::istring& out);
+
+        void setOutput   (OutputStream& out) noexcept { out_  = &out;  }
+        void setHistory  (History&     hist) noexcept { hist_ = &hist; }
+        void setCompleter(Completer fn, void* ctx) noexcept { completeFn_ = fn; completeCtx_ = ctx; }
 
         // ------------------------------------------------------------------ state queries
 
@@ -55,6 +65,8 @@ namespace cli2::internal
         bool          aborted_  = false;
         OutputStream* out_      = nullptr;
         History*      hist_     = nullptr;
+        Completer     completeFn_  = nullptr;
+        void*         completeCtx_ = nullptr;
 
         void vtLeft(size_t n) noexcept;
         void vtRight(size_t n) noexcept;
@@ -78,6 +90,7 @@ namespace cli2::internal
         void abortLine() noexcept;
         void historyOlder() noexcept;
         void historyNewer() noexcept;
+        void doTab() noexcept;
     };
 
 } // namespace cli2::internal

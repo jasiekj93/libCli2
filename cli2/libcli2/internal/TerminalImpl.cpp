@@ -17,6 +17,7 @@ namespace cli2::internal
         cwd_ = "/";
         lineEditor_.setOutput(out_);
         lineEditor_.setHistory(history_);
+        lineEditor_.setCompleter(&TerminalImpl::doComplete, this);
     }
 
     TerminalImpl::TerminalImpl(OutputStream& out, OutputStream& err) noexcept
@@ -25,6 +26,7 @@ namespace cli2::internal
         cwd_ = "/";
         lineEditor_.setOutput(out_);
         lineEditor_.setHistory(history_);
+        lineEditor_.setCompleter(&TerminalImpl::doComplete, this);
     }
 
     // ------------------------------------------------------------------ configuration
@@ -230,6 +232,61 @@ namespace cli2::internal
         }
 
         cwd_ = resolved;
+    }
+
+    // ------------------------------------------------------------------ tab completion
+
+    bool TerminalImpl::doComplete(void* ctx,
+                                  etl::string_view prefix,
+                                  etl::istring& out) noexcept
+    {
+        auto& self = *static_cast<TerminalImpl*>(ctx);
+
+        // Candidates: registered programs + built-in commands
+        static constexpr etl::string_view builtins[] = { "cd", "exit", "quit" };
+
+        // Collect all names that start with prefix
+        // Use a temporary small fixed array to avoid heap
+        static constexpr size_t MAX_CAND = Configuration::MAX_PROGRAMS + 3;
+        etl::string_view candidates[MAX_CAND];
+        size_t count = 0;
+
+        auto tryAdd = [&](etl::string_view name)
+        {
+            if (count >= MAX_CAND) return;
+            if (name.size() >= prefix.size() &&
+                etl::string_view(name.data(), prefix.size()) == prefix)
+                candidates[count++] = name;
+        };
+
+        for (const auto& b : builtins) tryAdd(b);
+        for (const auto* p : self.programs_)
+            if (p) tryAdd(p->getName());
+
+        if (count == 0) return false;
+
+        if (count == 1)
+        {
+            // Unique match — return the full name
+            out.assign(candidates[0].data(), candidates[0].size());
+            return true;
+        }
+
+        // Multiple matches — find the longest common prefix
+        etl::string_view first = candidates[0];
+        size_t commonLen = first.size();
+        for (size_t i = 1; i < count; ++i)
+        {
+            size_t lim = etl::min(commonLen, candidates[i].size());
+            size_t k = prefix.size();
+            while (k < lim && first[k] == candidates[i][k]) ++k;
+            commonLen = k;
+        }
+
+        if (commonLen <= prefix.size()) return false; // nothing to add
+
+        out.assign(first.data(), commonLen);
+        return true;
     }
 
 } // namespace cli2::internal

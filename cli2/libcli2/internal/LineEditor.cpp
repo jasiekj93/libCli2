@@ -25,6 +25,7 @@ namespace cli2::internal
         {
         case KeyCode::PRINTABLE:   insertChar(key.ch);   break;
         case KeyCode::ENTER:       onEnter();            break;
+        case KeyCode::TAB:         doTab();              break;
         case KeyCode::BACKSPACE:   doBackspace();        break;
         case KeyCode::DELETE_KEY:  doDelete();           break;
         case KeyCode::ARROW_LEFT:  moveCursorLeft();     break;
@@ -213,6 +214,40 @@ namespace cli2::internal
         if (!hist_) return;
         const char* entry = hist_->newer();
         replaceDisplayedLine(entry ? entry : "");
+    }
+
+    // ------------------------------------------------------------------ tab completion
+
+    void LineEditor::doTab() noexcept
+    {
+        if (!completeFn_ || !out_) return;
+
+        // Only complete the first token — bail if there is any space before the cursor
+        for (size_t i = 0; i < cursor_; ++i)
+            if (line_[i] == ' ') return;
+
+        etl::string_view prefix(line_.data(), cursor_);
+        if (prefix.size() < 2) return;
+
+        etl::string<Configuration::MAX_ARGUMENT_LENGTH> completed;
+        if (!completeFn_(completeCtx_, prefix, completed)) return;
+
+        // Move terminal cursor back to start of the word
+        vtLeft(cursor_);
+
+        // Build new line: completed + ' ' + rest of original line after cursor
+        Line newLine;
+        newLine.append(completed.data(), completed.size());
+        newLine += ' ';
+        newLine.append(line_.c_str() + cursor_, line_.size() - cursor_);
+        line_   = newLine;
+        cursor_ = completed.size() + 1; // place cursor after the appended space
+
+        // Repaint: write whole line from position 0, erase any leftover, step back to cursor
+        out_->write(line_.c_str());
+        vtEraseEol();
+        size_t tail = line_.size() - cursor_;
+        if (tail > 0) vtLeft(tail);
     }
 
 } // namespace cli2::internal
