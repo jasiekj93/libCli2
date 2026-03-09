@@ -13,7 +13,7 @@
 #include <etl/string.h>
 #include <etl/optional.h>
 
-#include <libkaszub/mcu/mb/filesystem/Info.hpp>
+#include <libcli2/filesystem/Info.hpp>
 
 namespace libcli2::filesystem
 {
