@@ -17,7 +17,7 @@
 #include <libcli2/filesystem/Directory.hpp>
 #include <libcli2/filesystem/File.hpp>
 
-namespace libcli2::filesystem
+namespace cli2::filesystem
 {
     class System
     {

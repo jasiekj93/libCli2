@@ -56,7 +56,7 @@ namespace cli2::programs
         internal::PathUtils::resolve(ctx.cwd, args[1], path);
 
         auto* file = fs.createFileHandle(path);
-        if (!file || !file->open(libcli2::filesystem::File::READ_ONLY))
+        if (!file || !file->open(cli2::filesystem::File::READ_ONLY))
         {
             ctx.error.write("hexdump: cannot open '");
             ctx.error.write(path);

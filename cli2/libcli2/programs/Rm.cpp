@@ -67,7 +67,7 @@ namespace cli2::programs
                 continue;
             }
 
-            bool isDir = (info->type == libcli2::filesystem::Info::Type::DIRECTORY);
+            bool isDir = (info->type == cli2::filesystem::Info::Type::DIRECTORY);
 
             if (isDir && !recursive)
             {
@@ -121,7 +121,7 @@ namespace cli2::programs
             child += '/';
             child += entry->name.c_str();
 
-            if (entry->type == libcli2::filesystem::Info::Type::DIRECTORY)
+            if (entry->type == cli2::filesystem::Info::Type::DIRECTORY)
                 ok &= removeRecursive(ctx, child);
             else
                 ok &= fs.remove(child);

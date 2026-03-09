@@ -57,7 +57,7 @@ namespace cli2::programs
         internal::TerminalImpl*      terminal_ = nullptr;
         OutputStream*                output_   = nullptr;
         OutputStream*                error_    = nullptr;
-        libcli2::filesystem::System* fs_       = nullptr;
+        cli2::filesystem::System* fs_       = nullptr;
 
         etl::vector<EdLine, MAX_ED_LINES> lines_;
         etl::string<Configuration::MAX_PATH_LENGTH> filePath_;

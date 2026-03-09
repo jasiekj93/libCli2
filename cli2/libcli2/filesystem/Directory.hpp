@@ -15,7 +15,7 @@
 
 #include <libcli2/filesystem/Info.hpp>
 
-namespace libcli2::filesystem
+namespace cli2::filesystem
 {
     class Directory
     {

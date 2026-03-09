@@ -87,14 +87,14 @@ namespace cli2::programs
 
             if (longFmt)
             {
-                bool isDir = (entry->type == libcli2::filesystem::Info::Type::DIRECTORY);
+                bool isDir = (entry->type == cli2::filesystem::Info::Type::DIRECTORY);
                 ctx.output.putChar(isDir ? 'd' : '-');
                 ctx.output.write("  ");
                 printSize(ctx.output, entry->size);
                 ctx.output.write("  ");
             }
             ctx.output.write(entry->name.c_str());
-            if (entry->type == libcli2::filesystem::Info::Type::DIRECTORY && !longFmt)
+            if (entry->type == cli2::filesystem::Info::Type::DIRECTORY && !longFmt)
                 ctx.output.putChar('/');
             ctx.output.write("\r\n");
         }

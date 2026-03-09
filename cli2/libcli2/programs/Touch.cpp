@@ -50,7 +50,7 @@ namespace cli2::programs
                 continue;
             }
 
-            using Flags = libcli2::filesystem::File::Flags;
+            using Flags = cli2::filesystem::File::Flags;
             if (!file->open(Flags::WRITE_ONLY | Flags::CREATE))
             {
                 ctx.error.write("touch: cannot create '");

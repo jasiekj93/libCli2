@@ -12,14 +12,14 @@
 #include <etl/span.h>
 #include <etl/string.h>
 
-namespace libcli2::filesystem
+namespace cli2::filesystem
 {
     class File
     {
     public:
         enum class Origin
         {
-            BEGGINING,
+            BEGINNING,
             CURRENT,
             END
         };

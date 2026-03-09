@@ -17,7 +17,7 @@
 #include <sys/stat.h>    // stat(), mkdir()
 #include <sys/statvfs.h> // statvfs()
 
-using namespace libcli2::filesystem;
+using namespace cli2::filesystem;
 
 namespace posix
 {
@@ -196,7 +196,7 @@ namespace posix
         if (!entry) return etl::nullopt;
 
         // Build full path to stat the entry
-        char full[cli2::Configuration::MAX_PATH_LENGTH + libcli2::filesystem::MAX_NAME_LENGTH + 2];
+        char full[cli2::Configuration::MAX_PATH_LENGTH + cli2::filesystem::MAX_NAME_LENGTH + 2];
         std::snprintf(full, sizeof(full), "%.*s/%s",
                       static_cast<int>(path_.size()), path_.data(),
                       entry->d_name);
@@ -237,7 +237,7 @@ namespace posix
     // PosixFilesystem
     // -----------------------------------------------------------------------
 
-    libcli2::filesystem::File* PosixFilesystem::createFileHandle(etl::string_view path)
+    cli2::filesystem::File* PosixFilesystem::createFileHandle(etl::string_view path)
     {
         for (auto& slot : filePool_)
         {
@@ -250,7 +250,7 @@ namespace posix
         return nullptr;
     }
 
-    libcli2::filesystem::Directory* PosixFilesystem::createDirectoryHandle(etl::string_view path)
+    cli2::filesystem::Directory* PosixFilesystem::createDirectoryHandle(etl::string_view path)
     {
         for (auto& slot : dirPool_)
         {

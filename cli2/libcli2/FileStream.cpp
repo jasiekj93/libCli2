@@ -42,7 +42,7 @@ namespace cli2
         uint8_t byte = 0;
         size_t pos = file_.tell();
         file_.read(etl::span<uint8_t>(&byte, 1));
-        file_.seek(pos, libcli2::filesystem::File::Origin::BEGGINING);
+        file_.seek(pos, cli2::filesystem::File::Origin::BEGINNING);
         return static_cast<char>(byte);
     }
 

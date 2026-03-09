@@ -31,7 +31,7 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ configuration
 
-    void TerminalImpl::setFilesystem(libcli2::filesystem::System& fs) noexcept
+    void TerminalImpl::setFilesystem(cli2::filesystem::System& fs) noexcept
     {
         fs_ = &fs;
     }
@@ -124,14 +124,14 @@ namespace cli2::internal
 
         for (auto& pb : pipes_) pb.reset();
 
-        libcli2::filesystem::File* redirectFile = nullptr;
+        cli2::filesystem::File* redirectFile = nullptr;
         OutputFileStream* redirectStream        = nullptr;
 
         alignas(OutputFileStream) char ofsStorage[sizeof(OutputFileStream)];
 
         if (pl.redirect.active() && fs_)
         {
-            using Flags = libcli2::filesystem::File::Flags;
+            using Flags = cli2::filesystem::File::Flags;
             unsigned flags = Flags::WRITE_ONLY | Flags::CREATE;
             if (pl.redirect.mode == RedirectMode::APPEND)
                 flags |= Flags::APPEND;
@@ -198,8 +198,8 @@ namespace cli2::internal
         etl::optional<etl::reference_wrapper<InputStream>> optIn;
         if (stageIn) optIn = etl::reference_wrapper<InputStream>(*stageIn);
 
-        etl::optional<etl::reference_wrapper<libcli2::filesystem::System>> optFs;
-        if (fs_) optFs = etl::reference_wrapper<libcli2::filesystem::System>(*fs_);
+        etl::optional<etl::reference_wrapper<filesystem::System>> optFs;
+        if (fs_) optFs = etl::reference_wrapper<filesystem::System>(*fs_);
 
         ProgramContext ctx{optIn, stageOut, err_, optFs, cwd_};
         prog->run(stage.args, ctx);
@@ -232,7 +232,7 @@ namespace cli2::internal
                 err_.write(": No such file or directory\r\n");
                 return;
             }
-            if (info->type != libcli2::filesystem::Info::Type::DIRECTORY)
+            if (info->type != cli2::filesystem::Info::Type::DIRECTORY)
             {
                 err_.write("cd: ");
                 err_.write(resolved);

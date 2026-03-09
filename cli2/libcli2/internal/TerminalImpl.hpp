@@ -74,7 +74,7 @@ namespace cli2::internal
         // ------------------------------------------------------------------ configuration
 
         /** Attach a filesystem.  Required for filesystem-related programs. */
-        void setFilesystem(libcli2::filesystem::System& fs) noexcept;
+        void setFilesystem(cli2::filesystem::System& fs) noexcept;
 
         /** Register a program.  Returns false if the registry is full. */
         bool addProgram(Program& prog) noexcept;
@@ -142,7 +142,7 @@ namespace cli2::internal
         OutputStream& out_;
         OutputStream& err_;
 
-        libcli2::filesystem::System* fs_ = nullptr;
+        cli2::filesystem::System* fs_ = nullptr;
 
         AnsiParser ansiParser_;
         History    history_;

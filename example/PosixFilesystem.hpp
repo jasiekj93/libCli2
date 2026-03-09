@@ -18,7 +18,7 @@ namespace posix
     // -----------------------------------------------------------------------
     // File handle — wraps FILE*
     // -----------------------------------------------------------------------
-    class PosixFile : public libcli2::filesystem::File
+    class PosixFile : public cli2::filesystem::File
     {
     public:
         PosixFile() = default;
@@ -52,7 +52,7 @@ namespace posix
     // -----------------------------------------------------------------------
     // Directory handle — wraps DIR*
     // -----------------------------------------------------------------------
-    class PosixDirectory : public libcli2::filesystem::Directory
+    class PosixDirectory : public cli2::filesystem::Directory
     {
     public:
         PosixDirectory() = default;
@@ -65,7 +65,7 @@ namespace posix
 
         bool open() override;
         bool close() override;
-        etl::optional<libcli2::filesystem::Info> read() override;
+        etl::optional<cli2::filesystem::Info> read() override;
         bool   seek(size_t offset) override;
         size_t tell() override;
         bool   rewind() override;
@@ -82,13 +82,13 @@ namespace posix
     // -----------------------------------------------------------------------
     // Filesystem — manages handle pools, delegates to POSIX APIs
     // -----------------------------------------------------------------------
-    class PosixFilesystem : public libcli2::filesystem::System
+    class PosixFilesystem : public cli2::filesystem::System
     {
     public:
         static constexpr size_t MAX_HANDLES = 8;
 
-        libcli2::filesystem::File*      createFileHandle(etl::string_view path) override;
-        libcli2::filesystem::Directory* createDirectoryHandle(etl::string_view path) override;
+        cli2::filesystem::File*      createFileHandle(etl::string_view path) override;
+        cli2::filesystem::Directory* createDirectoryHandle(etl::string_view path) override;
 
         bool mount()  override { return true;  }
         bool unmount() override { return true;  }
@@ -98,7 +98,7 @@ namespace posix
         bool rename(etl::string_view oldPath, etl::string_view newPath) override;
         bool mkdir(etl::string_view path) override;
 
-        etl::optional<libcli2::filesystem::Info> getInfo(etl::string_view path) override;
+        etl::optional<cli2::filesystem::Info> getInfo(etl::string_view path) override;
 
         size_t getAllocatedBlocks() override;
         size_t getBlockCount() override;

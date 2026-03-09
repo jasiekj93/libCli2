@@ -24,8 +24,8 @@ namespace cli2
     // -----------------------------------------------------------------------
     struct OptionInfo
     {
-        char             flag;         ///< short option character, e.g. 'l'
-        bool             hasArg;       ///< whether the option takes an argument
+        char flag;         ///< short option character, e.g. 'l'
+        bool hasArg;       ///< whether the option takes an argument
         etl::string_view metavar;      ///< argument label in usage, e.g. "FILE"
         etl::string_view description;  ///< one-line description for man
     };
@@ -38,21 +38,21 @@ namespace cli2
     struct ProgramContext
     {
         /// stdin – empty when not piped
-        etl::optional<etl::reference_wrapper<InputStream>>                  input;
-        OutputStream&                                                         output;
-        OutputStream&                                                         error;
+        etl::optional<etl::reference_wrapper<InputStream>> input;
+        OutputStream& output;
+        OutputStream& error;
         /// filesystem – empty when not mounted / not available
-        etl::optional<etl::reference_wrapper<libcli2::filesystem::System>>  fs;
-        etl::string_view                                                      cwd;
+        etl::optional<etl::reference_wrapper<cli2::filesystem::System>> filesystem;
+        etl::string_view cwd;
 
         bool hasInput()      const noexcept { return input.has_value(); }
-        bool hasFilesystem() const noexcept { return fs.has_value(); }
+        bool hasFilesystem() const noexcept { return filesystem.has_value(); }
 
         InputStream& getInput() const noexcept
         { return input.value().get(); }
 
-        libcli2::filesystem::System& getFilesystem() const noexcept
-        { return fs.value().get(); }
+        cli2::filesystem::System& getFilesystem() const noexcept
+        { return filesystem.value().get(); }
     };
 
     // -----------------------------------------------------------------------
@@ -63,7 +63,7 @@ namespace cli2
     public:
         explicit Program(etl::string_view name,
                          etl::string_view description = "") noexcept
-            : name_(name), description_(description) {}
+            : name(name), description(description) {}
 
         virtual ~Program() = default;
 
@@ -87,12 +87,12 @@ namespace cli2
          */
         virtual etl::string_view getSynopsis() const noexcept { return ""; }
 
-        etl::string_view getName()        const noexcept { return name_; }
-        etl::string_view getDescription() const noexcept { return description_; }
+        etl::string_view getName()        const noexcept { return name; }
+        etl::string_view getDescription() const noexcept { return description; }
 
     protected:
-        etl::string_view name_;
-        etl::string_view description_;
+        etl::string_view name;
+        etl::string_view description;
     };
 
 } // namespace cli2

@@ -45,7 +45,7 @@ namespace cli2::programs
                 continue;
             }
 
-            if (info->type != libcli2::filesystem::Info::Type::DIRECTORY)
+            if (info->type != cli2::filesystem::Info::Type::DIRECTORY)
             {
                 ctx.error.write("rmdir: failed to remove '");
                 ctx.error.write(path);

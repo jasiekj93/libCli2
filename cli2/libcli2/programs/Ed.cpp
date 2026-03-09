@@ -76,7 +76,7 @@ namespace cli2::programs
     bool Ed::loadFile() noexcept
     {
         auto* file = fs_->createFileHandle(filePath_);
-        if (!file || !file->open(libcli2::filesystem::File::READ_ONLY))
+        if (!file || !file->open(cli2::filesystem::File::READ_ONLY))
             return false;
 
         etl::array<uint8_t, 128> chunk;
@@ -114,7 +114,7 @@ namespace cli2::programs
 
     bool Ed::saveFile() noexcept
     {
-        using Flags = libcli2::filesystem::File::Flags;
+        using Flags = filesystem::File::Flags;
         auto* file = fs_->createFileHandle(filePath_);
         if (!file) return false;
         if (!file->open(Flags::WRITE_ONLY | Flags::CREATE | Flags::TRUNCATE))

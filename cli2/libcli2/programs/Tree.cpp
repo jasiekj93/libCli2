@@ -85,7 +85,7 @@ namespace cli2::programs
         auto* dir = fs.createDirectoryHandle(dirPath);
         if (!dir || !dir->open()) return;
 
-        etl::vector<libcli2::filesystem::Info, Configuration::MAX_DIR_ENTRIES> entries;
+        etl::vector<cli2::filesystem::Info, Configuration::MAX_DIR_ENTRIES> entries;
 
         while (true)
         {
@@ -102,7 +102,7 @@ namespace cli2::programs
         for (size_t i = 0; i < entries.size(); ++i)
         {
             bool isLast = (i == entries.size() - 1u);
-            bool isDir  = (entries[i].type == libcli2::filesystem::Info::Type::DIRECTORY);
+            bool isDir  = (entries[i].type == cli2::filesystem::Info::Type::DIRECTORY);
 
             ctx.output.write(prefix);
             ctx.output.write(isLast ? "`-- " : "|-- ");

@@ -12,7 +12,7 @@
 #include <etl/span.h>
 #include <etl/string.h>
 
-namespace libcli2::filesystem
+namespace cli2::filesystem
 {
     static constexpr size_t MAX_NAME_LENGTH = 255;
 
