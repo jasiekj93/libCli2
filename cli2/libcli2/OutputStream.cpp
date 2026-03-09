@@ -2,9 +2,10 @@
 
 using namespace cli2;
 
-void OutputStream::write(etl::string_view sv) 
+void OutputStream::write(etl::string_view string) 
 {
-    for (char c : sv) putChar(c);
+    for (char c : string) 
+        putChar(c);
 }
 
 void OutputStream::newline() 
@@ -15,58 +16,96 @@ void OutputStream::newline()
 
 void OutputStream::writeInt(int64_t v) 
 {
-    if (v < 0) { putChar('-'); writeUInt(static_cast<uint64_t>(-v)); }
-    else       { writeUInt(static_cast<uint64_t>(v)); }
+    if (v < 0) 
+    { 
+        putChar('-'); 
+        writeUInt(static_cast<uint64_t>(-v)); 
+    } 
+    else       
+        writeUInt(static_cast<uint64_t>(v)); 
 }
 
 void OutputStream::writeUInt(uint64_t v) 
 {
-    if (v == 0) { putChar('0'); return; }
-    char buf[20];
-    uint8_t len = 0;
-    while (v > 0) { buf[len++] = static_cast<char>('0' + v % 10); v /= 10; }
-    for (int i = static_cast<int>(len) - 1; i >= 0; --i) putChar(buf[i]);
+    if (v == 0) 
+    { 
+        putChar('0'); 
+        return; 
+    }
+
+    char buffer[20];
+    uint8_t length = 0;
+
+    while (v > 0) 
+    { 
+        buffer[length++] = '0' + (v % 10);
+        v /= 10;
+    }
+
+    for (int i = static_cast<int>(length) - 1; i >= 0; --i) 
+        putChar(buffer[i]);
 }
 
 
 namespace cli2
 {
- /** os << 'x' */
-    inline OutputStream& operator<<(OutputStream& os, char c)
-        { os.putChar(c); return os; }
+    OutputStream& operator<<(OutputStream& stream, char c)
+    { 
+        stream.putChar(c); 
+        return stream; 
+    }
 
-    /** os << "text" or os << string_view */
-    inline OutputStream& operator<<(OutputStream& os, etl::string_view sv)
-        { os.write(sv); return os; }
+    OutputStream& operator<<(OutputStream& stream, etl::string_view sv)
+    { 
+        stream.write(sv); 
+        return stream;
+    }
 
-    /** os << 42LL */
-    inline OutputStream& operator<<(OutputStream& os, int64_t v)
-        { os.writeInt(v); return os; }
+    OutputStream& operator<<(OutputStream& stream, int64_t v)
+    { 
+        stream.writeInt(v); 
+        return stream; 
+    }
 
-    /** os << 42ULL */
-    inline OutputStream& operator<<(OutputStream& os, uint64_t v)
-        { os.writeUInt(v); return os; }
+    OutputStream& operator<<(OutputStream& stream, uint64_t v)
+    { 
+        stream.writeUInt(v); 
+        return stream; 
+    }
 
-    /** os << 42 */
-    inline OutputStream& operator<<(OutputStream& os, int v)
-        { os.writeInt(static_cast<int64_t>(v)); return os; }
+    OutputStream& operator<<(OutputStream& stream, int v)
+    { 
+        stream.writeInt(static_cast<int64_t>(v)); 
+        return stream; 
+    }
 
-    /** os << 42u */
-    inline OutputStream& operator<<(OutputStream& os, unsigned v)
-        { os.writeUInt(static_cast<uint64_t>(v)); return os; }
+    OutputStream& operator<<(OutputStream& stream, unsigned v)
+    { 
+        stream.writeUInt(static_cast<uint64_t>(v)); 
+        return stream; 
+    }
 
-    /** os << true → "true" / "false" */
-    inline OutputStream& operator<<(OutputStream& os, bool v)
-        { os.write(v ? "true" : "false"); return os; }
+    OutputStream& operator<<(OutputStream& stream, bool v)
+    { 
+        stream.write(v ? "true" : "false"); 
+        return stream; 
+    }
 
-    /** Manipulator support:  os << cli2::endl */
-    inline OutputStream& endl(OutputStream& os)  { os.newline(); return os; }
+    OutputStream& endl(OutputStream& stream)  
+    { 
+        stream.newline(); 
+        return stream; 
+    }
 
-    /** Flush the underlying sink:  os << cli2::flush */
-    inline OutputStream& flush(OutputStream& os)  { os.flush();   return os; }
+    OutputStream& flush(OutputStream& stream)  
+    { 
+        stream.flush();   
+        return stream; 
+    }
 
-    /** os << cli2::endl  /  os << cli2::flush */
-    inline OutputStream& operator<<(OutputStream& os, OutputStream& (*manip)(OutputStream&))
-        { return manip(os); }
+    OutputStream& operator<<(OutputStream& stream, OutputStream& (*manip)(OutputStream&))
+    { 
+        return manip(stream); 
+    }
 
 } // namespace cli2

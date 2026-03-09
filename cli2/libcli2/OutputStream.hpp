@@ -32,48 +32,40 @@ namespace cli2
          */
         virtual void flush()  {}
 
-        void write(etl::string_view sv) ;
-        void newline() ;
-        void writeInt(int64_t v) ;
-        void writeUInt(uint64_t v) ;
+        void write(etl::string_view);
+        void newline();
+        void writeInt(int64_t);
+        void writeUInt(uint64_t);
     };
 
     /** os << 'x' */
-    inline OutputStream& operator<<(OutputStream& os, char c)
-        { os.putChar(c); return os; }
+    OutputStream& operator<<(OutputStream&, char c);
 
     /** os << "text" or os << string_view */
-    inline OutputStream& operator<<(OutputStream& os, etl::string_view sv)
-        { os.write(sv); return os; }
+    OutputStream& operator<<(OutputStream&, etl::string_view);
 
     /** os << 42LL */
-    inline OutputStream& operator<<(OutputStream& os, int64_t v)
-        { os.writeInt(v); return os; }
+    OutputStream& operator<<(OutputStream&, int64_t);
 
     /** os << 42ULL */
-    inline OutputStream& operator<<(OutputStream& os, uint64_t v)
-        { os.writeUInt(v); return os; }
+    OutputStream& operator<<(OutputStream&, uint64_t);
 
     /** os << 42 */
-    inline OutputStream& operator<<(OutputStream& os, int v)
-        { os.writeInt(static_cast<int64_t>(v)); return os; }
+    OutputStream& operator<<(OutputStream&, int);
 
     /** os << 42u */
-    inline OutputStream& operator<<(OutputStream& os, unsigned v)
-        { os.writeUInt(static_cast<uint64_t>(v)); return os; }
+    OutputStream& operator<<(OutputStream&, unsigned);
 
     /** os << true → "true" / "false" */
-    inline OutputStream& operator<<(OutputStream& os, bool v)
-        { os.write(v ? "true" : "false"); return os; }
+    OutputStream& operator<<(OutputStream&, bool);
 
     /** Manipulator support:  os << cli2::endl */
-    inline OutputStream& endl(OutputStream& os)  { os.newline(); return os; }
+    OutputStream& endl(OutputStream& os);  
 
     /** Flush the underlying sink:  os << cli2::flush */
-    inline OutputStream& flush(OutputStream& os)  { os.flush();   return os; }
+    OutputStream& flush(OutputStream& os);  
 
     /** os << cli2::endl  /  os << cli2::flush */
-    inline OutputStream& operator<<(OutputStream& os, OutputStream& (*manip)(OutputStream&))
-        { return manip(os); }
+    OutputStream& operator<<(OutputStream& os, OutputStream& (*manip)(OutputStream&));
 
 } // namespace cli2
