@@ -1,97 +1,121 @@
-/**
- * @file Getopt.cpp
- * @author Adrian Szczepanski
- * @date 09-03-2026
- */
+#include "Getopt.hpp"
 
-#include <libcli2/Getopt.hpp>
+using namespace cli2;
 
-namespace cli2
+Getopt::Getopt(const Arguments& args, etl::string_view optstring) 
+    : args(args)
+    , optstring(optstring)
 {
-    Getopt::Getopt(const Arguments& args, etl::string_view optstring) 
-        : args_(args), optstring_(optstring)
-    {}
+}
 
-    int Getopt::next() 
+int Getopt::next() 
+{
+    optarg = {};
+
+    while (index < static_cast<int>(args.size()))
     {
-        optarg_ = {};
+        const auto& arg = args[index];
 
-        while (idx_ < static_cast<int>(args_.size()))
+        // Start of a new argument token
+        if (subindex == 0)
         {
-            const auto& arg = args_[idx_];
+            // Not an option: stop here
+            if (arg.empty() or arg[0] != '-') 
+                return -1;
 
-            // Start of a new argument token
-            if (subidx_ == 0)
-            {
-                // Not an option: stop here
-                if (arg.empty() || arg[0] != '-') return -1;
-                // "--" marks explicit end of options
-                if (arg == "--") { ++idx_; return -1; }
-                // Single '-' is a non-option operand (e.g. stdin placeholder)
-                if (arg.size() == 1) return -1;
-                subidx_ = 1; // skip leading '-'
+            // "--" marks explicit end of options
+            if (arg == "--") 
+            { 
+                ++index; 
+                return -1; 
             }
 
-            // Consumed all chars in this token
-            if (subidx_ >= static_cast<int>(arg.size()))
-            {
-                ++idx_; subidx_ = 0; continue;
+            // Single '-' is a non-option operand (e.g. stdin placeholder)
+            if (arg.size() == 1) 
+                return -1;
+
+            subindex = 1; // skip leading '-'
+        }
+
+        // Consumed all chars in this token
+        if (subindex >= static_cast<int>(arg.size()))
+        {
+            ++index; 
+            subindex = 0; 
+            continue;
+        }
+
+        char c = arg[subindex];
+        ++subindex;
+
+        int pos = findOpt(c);
+        if (pos < 0)
+        {
+            // Unknown option – move on but report it
+            if (subindex >= static_cast<int>(arg.size()))
+            { 
+                ++index; 
+                subindex = 0; 
             }
 
-            char c = arg[subidx_];
-            ++subidx_;
+            return '?';
+        }
 
-            int pos = findOpt(c);
-            if (pos < 0)
-            {
-                // Unknown option – move on but report it
-                if (subidx_ >= static_cast<int>(arg.size()))
-                { ++idx_; subidx_ = 0; }
-                return '?';
+        bool needsArg = (pos + 1 < static_cast<int>(optstring.size()) and 
+                            optstring[pos + 1] == ':');
+
+        if (not needsArg)
+        {
+            // Flag without argument
+            if (subindex >= static_cast<int>(arg.size()))
+            { 
+                ++index; 
+                subindex = 0; 
             }
 
-            bool needsArg = (pos + 1 < static_cast<int>(optstring_.size()) &&
-                             optstring_[pos + 1] == ':');
-
-            if (!needsArg)
-            {
-                // Flag without argument
-                if (subidx_ >= static_cast<int>(arg.size()))
-                { ++idx_; subidx_ = 0; }
-                return c;
-            }
-
-            // Option requires an argument
-            if (subidx_ < static_cast<int>(arg.size()))
-            {
-                // Argument is attached: -oVALUE
-                optarg_ = etl::string_view(arg.c_str() + subidx_,
-                                           arg.size() - subidx_);
-            }
-            else
-            {
-                // Argument is next token: -o VALUE
-                ++idx_; subidx_ = 0;
-                if (idx_ >= static_cast<int>(args_.size())) return ':'; // missing
-                optarg_ = etl::string_view(args_[idx_].c_str(),
-                                           args_[idx_].size());
-                ++idx_;
-                return c;
-            }
-            ++idx_; subidx_ = 0;
             return c;
         }
-        return -1;
-    }
 
-    int Getopt::findOpt(char c) const 
-    {
-        for (int i = 0; i < static_cast<int>(optstring_.size()); ++i)
+        // Option requires an argument
+        if (subindex < static_cast<int>(arg.size()))
         {
-            if (optstring_[i] == ':') continue;
-            if (optstring_[i] == c)  return i;
+            // Argument is attached: -oVALUE
+            optarg = etl::string_view(arg.c_str() + subindex,
+                                        arg.size() - subindex);
         }
-        return -1;
+        else
+        {
+            // Argument is next token: -o VALUE
+            ++index; 
+            subindex = 0;
+
+            if (index >= static_cast<int>(args.size())) 
+                return ':'; // missing
+
+            optarg = etl::string_view(args[index].c_str(),
+                                        args[index].size());
+            ++index;
+            return c;
+        }
+
+        ++index; 
+        subindex = 0;
+        return c;
     }
 
-} // namespace cli2
+    return -1;
+}
+
+int Getopt::findOpt(char c) const 
+{
+    for (int i = 0; i < static_cast<int>(optstring.size()); ++i)
+    {
+        if (optstring[i] == ':') 
+            continue;
+
+        if (optstring[i] == c)  
+            return i;
+    }
+
+    return -1;
+}

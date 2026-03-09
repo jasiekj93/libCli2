@@ -26,8 +26,9 @@
  *   "o:"   — option -o requires a value: -o value  or  -ovalue
  */
 
-#include <libcli2/Arguments.hpp>
 #include <etl/string_view.h>
+
+#include <libcli2/Arguments.hpp>
 
 namespace cli2
 {
@@ -39,30 +40,30 @@ namespace cli2
          * @param optstring  Option characters; append ':' for options that take
          *                   an argument, e.g. "o:v" for -o <val> and -v.
          */
-        Getopt(const Arguments& args, etl::string_view optstring) ;
+        Getopt(const Arguments& args, etl::string_view optstring);
 
         /**
          * @brief Advance to the next option.
          * @return  Option character, -1 when done, '?' for unknown option,
          *          ':' when a required argument is missing.
          */
-        int next() ;
+        int next();
 
         /** Argument value for the last option (valid when option has ':').*/
-        etl::string_view optarg() const  { return optarg_; }
+        inline etl::string_view getOptarg() const { return optarg; }
 
         /** Index of the first non-option argument after parsing. */
-        int optind() const  { return idx_; }
+        int optind() const  { return index; }
 
     private:
-        const Arguments& args_;
-        etl::string_view optstring_;
-        int              idx_    = 1; ///< current argument index
-        int              subidx_ = 0; ///< position within current -abc group
-        etl::string_view optarg_;
+        const Arguments& args;
+        etl::string_view optstring;
+        int index    = 1; ///< current argument index
+        int subindex = 0; ///< position within current -abc group
+        etl::string_view optarg;
 
-        /** Returns index in optstring_ for flag c, or -1 if not found. */
-        int findOpt(char c) const ;
+        /** Returns index in optstring for flag c, or -1 if not found. */
+        int findOpt(char c) const;
     };
 
 } // namespace cli2
