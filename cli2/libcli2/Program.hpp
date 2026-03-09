@@ -10,6 +10,7 @@
 #include <libcli2/OutputStream.hpp>
 #include <libcli2/Arguments.hpp>
 #include <libcli2/filesystem/System.hpp>
+#include <etl/string_view.h>
 
 namespace cli2
 {
@@ -22,7 +23,7 @@ namespace cli2
         OutputStream&           output;  ///< stdout
         OutputStream&           error;   ///< stderr (usually the terminal stream)
         libcli2::filesystem::System* fs; ///< filesystem – nullptr if not mounted
-        const char*             cwd;     ///< current working directory (absolute)
+        etl::string_view        cwd;     ///< current working directory (absolute)
     };
 
     /**
@@ -55,3 +56,5 @@ namespace cli2
         etl::string_view name_;
         etl::string_view description_;
     };
+
+} // namespace cli2

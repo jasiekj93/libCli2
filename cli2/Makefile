@@ -20,6 +20,8 @@ external_dir := $(project_dir)/external
 # Sources 
 cxx_sources :=  \
 $(wildcard libcli2/*.cpp) \
+$(wildcard libcli2/internal/*.cpp) \
+$(wildcard libcli2/programs/*.cpp) \
 
 # c_sources := \
 

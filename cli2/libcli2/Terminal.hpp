@@ -22,4 +22,5 @@ namespace cli2
 
         virtual void setPrompt(etl::string_view) = 0;
     };
-}
+
+} // namespace cli2

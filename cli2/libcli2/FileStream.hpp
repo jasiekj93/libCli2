@@ -27,11 +27,7 @@ namespace cli2
 
         virtual ~OutputFileStream() = default;
 
-        void putChar(char c) override
-        {
-            auto byte = static_cast<uint8_t>(c);
-            file_.write(etl::span<const uint8_t>(&byte, 1));
-        }
+        void putChar(char c) override;
 
     private:
         libcli2::filesystem::File& file_;
@@ -48,18 +44,8 @@ namespace cli2
 
         virtual ~InputFileStream() = default;
 
-        bool empty() const override
-        {
-            // File position at or beyond size → no more data
-            return file_.tell() >= file_.getSize();
-        }
-
-        char getChar() override
-        {
-            uint8_t byte = 0;
-            file_.read(etl::span<uint8_t>(&byte, 1));
-            return static_cast<char>(byte);
-        }
+        bool empty() const override;
+        char getChar() override;
 
     private:
         libcli2::filesystem::File& file_;

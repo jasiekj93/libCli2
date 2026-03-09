@@ -69,100 +69,11 @@ namespace cli2::internal
     class CommandParser
     {
     public:
-        static Pipeline parse(const char* line) noexcept
-        {
-            Pipeline pl;
-            if (!line || *line == '\0') return pl;
-
-            pl.stages.emplace_back();
-            const char* p = line;
-
-            while (*p)
-            {
-                skipSpaces(p);
-                if (!*p) break;
-
-                if (*p == '|')
-                {
-                    ++p;
-                    if (!pl.stages.back().empty() &&
-                        !pl.stages.full())
-                        pl.stages.emplace_back();
-                    continue;
-                }
-
-                if (*p == '>')
-                {
-                    ++p;
-                    RedirectMode mode = RedirectMode::WRITE;
-                    if (*p == '>') { ++p; mode = RedirectMode::APPEND; }
-                    skipSpaces(p);
-                    etl::string<Configuration::MAX_PATH_LENGTH> target;
-                    readToken(p, target);
-                    pl.redirect.mode = mode;
-                    pl.redirect.path = target;
-                    continue;
-                }
-
-                etl::string<Configuration::MAX_ARGUMENT_LENGTH> tok;
-                readToken(p, tok);
-                if (!tok.empty() && !pl.stages.back().args.full())
-                    pl.stages.back().args.push_back(tok);
-            }
-
-            // Remove trailing empty stage
-            while (!pl.stages.empty() && pl.stages.back().empty())
-                pl.stages.pop_back();
-
-            return pl;
-        }
+        static Pipeline parse(etl::string_view line) noexcept;
 
     private:
-        static void skipSpaces(const char*& p) noexcept
-        {
-            while (*p == ' ' || *p == '\t') ++p;
-        }
-
-        static void readToken(const char*& p,
-            etl::istring& out) noexcept
-        {
-            out.clear();
-            while (*p && *p != ' ' && *p != '\t' && *p != '|' && *p != '>')
-            {
-                if (*p == '"')
-                {
-                    ++p;
-                    while (*p && *p != '"')
-                    {
-                        if (*p == '\\' && *(p + 1)) ++p;
-                        if (!out.full()) out += *p;
-                        ++p;
-                    }
-                    if (*p == '"') ++p;
-                }
-                else if (*p == '\'')
-                {
-                    ++p;
-                    while (*p && *p != '\'')
-                    {
-                        if (!out.full()) out += *p;
-                        ++p;
-                    }
-                    if (*p == '\'') ++p;
-                }
-                else if (*p == '\\' && *(p + 1))
-                {
-                    ++p;
-                    if (!out.full()) out += *p;
-                    ++p;
-                }
-                else
-                {
-                    if (!out.full()) out += *p;
-                    ++p;
-                }
-            }
-        }
+        static void skipSpaces(const char*& p) noexcept;
+        static void readToken(const char*& p, etl::istring& out) noexcept;
     };
 
 } // namespace cli2::internal

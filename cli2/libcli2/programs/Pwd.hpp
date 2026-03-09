@@ -16,12 +16,7 @@ namespace cli2::programs
     public:
         Pwd() noexcept : Program("pwd", "Print working directory") {}
 
-        int run(const Arguments& /*args*/, ProgramContext& ctx) override
-        {
-            ctx.output.write(ctx.cwd);
-            ctx.output.newline();
-            return 0;
-        }
+        int run(const Arguments& args, ProgramContext& ctx) override;
     };
 
 } // namespace cli2::programs

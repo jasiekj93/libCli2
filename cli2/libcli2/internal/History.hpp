@@ -11,8 +11,8 @@
 
 #include <libcli2/Configuration.hpp>
 #include <etl/string.h>
+#include <etl/string_view.h>
 #include <etl/array.h>
-#include <cstring>
 
 namespace cli2::internal
 {
@@ -22,22 +22,10 @@ namespace cli2::internal
         using Line = etl::string<Configuration::MAX_LINE_LENGTH>;
 
         /** Add a line to history.  Ignores empty lines and consecutive duplicates. */
-        void push(const char* line) noexcept
-        {
-            if (!line || line[0] == '\0') return;
-
-            // Skip if same as the most recent entry
-            if (count_ > 0 && buf_[newest()].c_str() == etl::string_view(line))
-                return;
-
-            head_ = (head_ + 1) % CAPACITY;
-            buf_[head_] = line;
-            if (count_ < CAPACITY) ++count_;
-            resetCursor();
-        }
+        void push(etl::string_view line) noexcept;
 
         /** Reset navigation cursor to "after newest" position. */
-        void resetCursor() noexcept { cursor_ = INVALID; }
+        void resetCursor() noexcept;
 
         bool navigating() const noexcept { return cursor_ != INVALID; }
 
@@ -45,40 +33,16 @@ namespace cli2::internal
          * @brief Step toward older entries (↑).
          * @return Pointer to the entry, or nullptr when already at the oldest.
          */
-        const char* older() noexcept
-        {
-            if (count_ == 0) return nullptr;
-            if (cursor_ == INVALID)
-            {
-                cursor_ = head_; // start at newest
-            }
-            else
-            {
-                size_t oldest = (head_ + CAPACITY + 1 - count_) % CAPACITY;
-                if (cursor_ == oldest) return nullptr; // already at oldest
-                cursor_ = (cursor_ + CAPACITY - 1) % CAPACITY;
-            }
-            return buf_[cursor_].c_str();
-        }
+        const char* older() noexcept;
 
         /**
          * @brief Step toward newer entries (↓).
          * @return Pointer to the entry, or nullptr when past the newest.
          */
-        const char* newer() noexcept
-        {
-            if (cursor_ == INVALID) return nullptr;
-            if (cursor_ == head_)
-            {
-                resetCursor();
-                return nullptr; // back to blank line
-            }
-            cursor_ = (cursor_ + 1) % CAPACITY;
-            return buf_[cursor_].c_str();
-        }
+        const char* newer() noexcept;
 
         size_t size()  const noexcept { return count_; }
-        void   clear() noexcept { head_ = 0; count_ = 0; resetCursor(); }
+        void   clear() noexcept;
 
     private:
         static constexpr size_t CAPACITY = Configuration::MAX_HISTORY_ENTRIES;

@@ -7,6 +7,7 @@
  */
 
 #include <cstddef>
+#include <etl/string.h>
 
 namespace cli2
 {
@@ -34,30 +35,50 @@ namespace cli2
          * @brief Read up to maxLen bytes into buf.
          * @return Number of bytes actually copied.
          */
-        size_t read(char* buf, size_t maxLen) noexcept
-        {
-            size_t n = 0;
-            while (n < maxLen && !empty())
-                buf[n++] = getChar();
-            return n;
-        }
+        size_t read(char* buf, size_t maxLen) noexcept;
 
         /**
          * @brief Read bytes until \n, \r, or the buffer is full.
          *        The delimiter is consumed but not stored.
          * @return Number of bytes copied (excluding delimiter, always null-terminated).
          */
-        size_t readLine(char* buf, size_t maxLen) noexcept
-        {
-            size_t n = 0;
-            while (n < maxLen - 1 && !empty())
-            {
-                char c = getChar();
-                if (c == '\n' || c == '\r') break;
-                buf[n++] = c;
-            }
-            buf[n] = '\0';
-            return n;
-        }
+        size_t readLine(char* buf, size_t maxLen) noexcept;
     };
-}
+
+    // --------------------------------------------------------------------- stream operators
+
+    /** is >> c  — read one character (no-op if empty) */
+    inline InputStream& operator>>(InputStream& is, char& c)
+    {
+        if (!is.empty()) c = is.getChar();
+        return is;
+    }
+
+    /**
+     * @brief is >> word  — skip leading whitespace, then read a space-delimited word.
+     *        Stops at whitespace or end of stream.  Result is always null-terminated.
+     */
+    inline InputStream& operator>>(InputStream& is, etl::istring& s)
+    {
+        s.clear();
+        // Skip leading whitespace
+        while (!is.empty())
+        {
+            char c = is.getChar();
+            if (c != ' ' && c != '\t' && c != '\n' && c != '\r')
+            {
+                if (!s.full()) s += c;
+                break;
+            }
+        }
+        // Read until whitespace or end
+        while (!is.empty())
+        {
+            char c = is.getChar();
+            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') break;
+            if (!s.full()) s += c;
+        }
+        return is;
+    }
+
+} // namespace cli2
