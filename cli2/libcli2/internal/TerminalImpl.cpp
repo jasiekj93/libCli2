@@ -131,7 +131,10 @@ namespace cli2::internal
             else
                 flags |= Flags::TRUNCATE;
 
-            redirectFile = fs_->createFileHandle(pl.redirect.path.c_str());
+            etl::string<Configuration::MAX_PATH_LENGTH> resolvedPath;
+            PathUtils::resolve(cwd_, pl.redirect.path.c_str(), resolvedPath);
+
+            redirectFile = fs_->createFileHandle(resolvedPath);
             if (redirectFile && redirectFile->open(flags))
             {
                 redirectStream = new (ofsStorage) OutputFileStream(*redirectFile);
@@ -139,7 +142,7 @@ namespace cli2::internal
             else
             {
                 err_.write("Error: cannot open '");
-                err_.write(pl.redirect.path.c_str());
+                err_.write(resolvedPath);
                 err_.write("' for writing\r\n");
                 return;
             }
