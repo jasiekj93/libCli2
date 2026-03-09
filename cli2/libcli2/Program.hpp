@@ -6,16 +6,16 @@
  * @date 09-03-2026
  */
 
+#include <etl/string_view.h>
+#include <etl/optional.h>
+#include <etl/functional.h>
+#include <etl/vector.h>
+
 #include <libcli2/InputStream.hpp>
 #include <libcli2/OutputStream.hpp>
 #include <libcli2/Arguments.hpp>
 #include <libcli2/Configuration.hpp>
 #include <libcli2/filesystem/System.hpp>
-
-#include <etl/string_view.h>
-#include <etl/optional.h>
-#include <etl/functional.h>
-#include <etl/vector.h>
 
 namespace cli2
 {

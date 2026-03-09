@@ -7,6 +7,7 @@
  */
 
 #include <cstdint>
+
 #include <etl/string_view.h>
 
 namespace cli2

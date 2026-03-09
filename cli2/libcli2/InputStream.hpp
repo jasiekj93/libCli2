@@ -7,7 +7,9 @@
  */
 
 #include <cstddef>
+
 #include <etl/string.h>
+#include <etl/span.h>
 
 namespace cli2
 {
@@ -39,71 +41,36 @@ namespace cli2
          * @brief Read up to maxLen bytes into buf.
          * @return Number of bytes actually copied.
          */
-        size_t read(char* buf, size_t maxLen) ;
+        size_t read(etl::span<char> buffer);
 
         /**
          * @brief Read bytes until \n, \r, or the buffer is full.
          *        The delimiter is consumed but not stored.
          * @return Number of bytes copied (excluding delimiter, always null-terminated).
          */
-        size_t readLine(char* buf, size_t maxLen) ;
+        size_t readLine(etl::span<char> buffer);
     };
 
-    // --------------------------------------------------------------------- stream operators
 
     /** is >> c  — read one character (no-op if empty) */
-    inline InputStream& operator>>(InputStream& is, char& c)
-    {
-        if (!is.empty()) c = is.getChar();
-        return is;
-    }
+    InputStream& operator>>(InputStream&, char&);
 
     /**
      * @brief is >> word  — skip leading whitespace, then read a space-delimited word.
      *        Stops at whitespace or end of stream.  Result is always null-terminated.
      */
-    inline InputStream& operator>>(InputStream& is, etl::istring& s)
-    {
-        s.clear();
-        // Skip leading whitespace
-        while (!is.empty())
-        {
-            char c = is.getChar();
-            if (c != ' ' && c != '\t' && c != '\n' && c != '\r')
-            {
-                if (!s.full()) s += c;
-                break;
-            }
-        }
-        // Read until whitespace or end
-        while (!is.empty())
-        {
-            char c = is.getChar();
-            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') break;
-            if (!s.full()) s += c;
-        }
-        return is;
-    }
+    InputStream& operator>>(InputStream&, etl::istring&);
+    
 
     /**
      * @brief Manipulator: skip leading whitespace characters.
      *        Usage:  is >> cli2::ws >> value;
      */
-    inline InputStream& ws(InputStream& is)
-    {
-        while (!is.empty())
-        {
-            char c = is.peek();
-            if (c == ' ' || c == '\t' || c == '\n' || c == '\r')
-                is.getChar();
-            else
-                break;
-        }
-        return is;
-    }
+    InputStream& ws(InputStream&);
+    
 
     /** is >> cli2::ws */
-    inline InputStream& operator>>(InputStream& is, InputStream& (*manip)(InputStream&))
-        { return manip(is); }
+    InputStream& operator>>(InputStream&, InputStream& (*manip)(InputStream&));
+        
 
 } // namespace cli2
