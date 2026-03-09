@@ -10,7 +10,7 @@
 
 namespace cli2::internal
 {
-    static size_t svCopy(char* dst, etl::string_view sv, size_t maxLen) noexcept
+    static size_t svCopy(char* dst, etl::string_view sv, size_t maxLen) 
     {
         size_t n = etl::min(sv.size(), maxLen);
         ::memcpy(dst, sv.data(), n);
@@ -21,7 +21,7 @@ namespace cli2::internal
     void PathUtils::resolve(etl::string_view cwd,
                             etl::string_view input,
                             char*            result,
-                            size_t           maxLen) noexcept
+                            size_t           maxLen) 
     {
         if (!result || maxLen == 0) return;
 
@@ -50,7 +50,7 @@ namespace cli2::internal
         normalise(result);
     }
 
-    void PathUtils::normalise(char* path) noexcept
+    void PathUtils::normalise(char* path) 
     {
         if (!path) return;
 
@@ -103,14 +103,14 @@ namespace cli2::internal
 
     void PathUtils::resolve(etl::string_view cwd,
                              etl::string_view input,
-                             etl::istring&    result) noexcept
+                             etl::istring&    result) 
     {
         char tmp[Configuration::MAX_PATH_LENGTH];
         resolve(cwd, input, tmp, sizeof(tmp));
         result.assign(tmp, ::strlen(tmp));
     }
 
-    etl::string_view PathUtils::basename(etl::string_view path) noexcept
+    etl::string_view PathUtils::basename(etl::string_view path) 
     {
         if (path.empty()) return "";
         size_t lastSlash = etl::string_view::npos;

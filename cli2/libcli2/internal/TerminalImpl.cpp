@@ -11,7 +11,7 @@ namespace cli2::internal
 {
     // ------------------------------------------------------------------ construction
 
-    TerminalImpl::TerminalImpl(OutputStream& out) noexcept
+    TerminalImpl::TerminalImpl(OutputStream& out) 
         : out_(out), err_(out)
     {
         cwd_ = "/";
@@ -20,7 +20,7 @@ namespace cli2::internal
         lineEditor_.setCompleter(&TerminalImpl::doComplete, this);
     }
 
-    TerminalImpl::TerminalImpl(OutputStream& out, OutputStream& err) noexcept
+    TerminalImpl::TerminalImpl(OutputStream& out, OutputStream& err) 
         : out_(out), err_(err)
     {
         cwd_ = "/";
@@ -31,12 +31,12 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ configuration
 
-    void TerminalImpl::setFilesystem(cli2::filesystem::System& fs) noexcept
+    void TerminalImpl::setFilesystem(cli2::filesystem::System& fs) 
     {
         fs_ = &fs;
     }
 
-    bool TerminalImpl::addProgram(Program& prog) noexcept
+    bool TerminalImpl::addProgram(Program& prog) 
     {
         if (programs_.full()) return false;
         programs_.push_back(&prog);
@@ -45,7 +45,7 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ Terminal interface
 
-    void TerminalImpl::processChar(char c) noexcept
+    void TerminalImpl::processChar(char c) 
     {
         ansiParser_.feed(c);
         while (ansiParser_.hasKey())
@@ -68,26 +68,26 @@ namespace cli2::internal
         }
     }
 
-    void TerminalImpl::setPrompt(etl::string_view p) noexcept
+    void TerminalImpl::setPrompt(etl::string_view p) 
     {
         prompt_ = p;
     }
 
-    void TerminalImpl::start() noexcept
+    void TerminalImpl::start() 
     {
         showPrompt();
     }
 
     // ------------------------------------------------------------------ prompt
 
-    void TerminalImpl::showPrompt() noexcept
+    void TerminalImpl::showPrompt() 
     {
         out_.write(etl::string_view(prompt_.c_str(), prompt_.size()));
     }
 
     // ------------------------------------------------------------------ line execution
 
-    void TerminalImpl::executeLine(const char* line) noexcept
+    void TerminalImpl::executeLine(const char* line) 
     {
         if (!line || *line == '\0') return;
 
@@ -118,7 +118,7 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ pipeline execution
 
-    void TerminalImpl::executePipeline(Pipeline& pl) noexcept
+    void TerminalImpl::executePipeline(Pipeline& pl) 
     {
         const size_t n = pl.stages.size();
 
@@ -185,7 +185,7 @@ namespace cli2::internal
 
     void TerminalImpl::runStage(Stage&        stage,
                                 InputStream*  stageIn,
-                                OutputStream& stageOut) noexcept
+                                OutputStream& stageOut) 
     {
         Program* prog = findProgram(stage.name());
         if (!prog)
@@ -207,7 +207,7 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ program lookup
 
-    Program* TerminalImpl::findProgram(const char* name) const noexcept
+    Program* TerminalImpl::findProgram(const char* name) const 
     {
         for (auto* p : programs_)
             if (p->getName() == etl::string_view(name))
@@ -217,7 +217,7 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ built-in cd
 
-    void TerminalImpl::doBuiltinCd(etl::string_view path) noexcept
+    void TerminalImpl::doBuiltinCd(etl::string_view path) 
     {
         etl::string<Configuration::MAX_PATH_LENGTH> resolved;
         PathUtils::resolve(cwd_, path, resolved);
@@ -248,7 +248,7 @@ namespace cli2::internal
 
     bool TerminalImpl::doComplete(void* ctx,
                                   etl::string_view prefix,
-                                  etl::istring& out) noexcept
+                                  etl::istring& out) 
     {
         auto& self = *static_cast<TerminalImpl*>(ctx);
 

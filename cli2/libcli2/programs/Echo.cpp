@@ -9,12 +9,12 @@
 
 namespace cli2::programs
 {
-    OptionList Echo::getOptions() const noexcept
+    OptionList Echo::getOptions() const 
     {
         return {{{ 'n', false, "", "do not append trailing newline" }}};
     }
 
-    etl::string_view Echo::getSynopsis() const noexcept
+    etl::string_view Echo::getSynopsis() const 
     {
         return "echo [-n] [text...]";
     }

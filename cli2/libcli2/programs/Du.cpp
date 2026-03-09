@@ -10,12 +10,12 @@
 
 namespace cli2::programs
 {
-    OptionList Du::getOptions() const noexcept
+    OptionList Du::getOptions() const 
     {
         return {{{ 'h', false, "", "print sizes in human-readable format (K/M/G)" }}};
     }
 
-    etl::string_view Du::getSynopsis() const noexcept
+    etl::string_view Du::getSynopsis() const 
     {
         return "du [-h]";
     }

@@ -11,13 +11,13 @@
 
 namespace cli2::programs
 {
-    OptionList Rm::getOptions() const noexcept
+    OptionList Rm::getOptions() const 
     {
         return {{{'r', false, "", "remove directories and their contents recursively"},
                  {'f', false, "", "ignore nonexistent files, never prompt"}}};
     }
 
-    etl::string_view Rm::getSynopsis() const noexcept
+    etl::string_view Rm::getSynopsis() const 
     {
         return "rm [-r] [-f] <path> [path...]";
     }

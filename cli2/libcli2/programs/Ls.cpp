@@ -11,13 +11,13 @@
 
 namespace cli2::programs
 {
-    OptionList Ls::getOptions() const noexcept
+    OptionList Ls::getOptions() const 
     {
         return {{{'l', false, "", "long listing format (type + size + name)"},
                  {'a', false, "", "show hidden files (names starting with '.') "}}};
     }
 
-    etl::string_view Ls::getSynopsis() const noexcept
+    etl::string_view Ls::getSynopsis() const 
     {
         return "ls [-l] [-a] [path...]";
     }
@@ -66,7 +66,7 @@ namespace cli2::programs
     void Ls::listDir(ProgramContext& ctx,
                      etl::string_view path,
                      bool             longFmt,
-                     bool             showHidden) noexcept
+                     bool             showHidden) 
     {
         auto* dir = ctx.getFilesystem().createDirectoryHandle(path);
         if (!dir || !dir->open())
@@ -101,7 +101,7 @@ namespace cli2::programs
         dir->close();
     }
 
-    void Ls::printSize(OutputStream& out, size_t sz) noexcept
+    void Ls::printSize(OutputStream& out, size_t sz) 
     {
         char buf[12];
         uint8_t len = 0;

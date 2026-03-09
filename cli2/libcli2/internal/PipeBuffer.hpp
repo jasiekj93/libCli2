@@ -22,23 +22,23 @@ namespace cli2::internal
         // Capacity is fixed at compile time via Configuration
         static constexpr size_t CAPACITY = Configuration::PIPE_BUFFER_SIZE;
 
-        PipeBuffer() noexcept;
+        PipeBuffer() ;
 
-        void reset() noexcept;
+        void reset() ;
 
         // ------------------------------------------------------- OutputStream
 
-        void putChar(char c) noexcept override;
+        void putChar(char c)  override;
 
         // ------------------------------------------------------- InputStream
 
-        bool empty() const noexcept override { return size_ == 0; }
+        bool empty() const  override { return size_ == 0; }
 
-        char getChar() noexcept override;
+        char getChar()  override;
 
-        char peek() const noexcept override { return empty() ? '\0' : buf_[head_]; }
+        char peek() const  override { return empty() ? '\0' : buf_[head_]; }
 
-        size_t available() const noexcept { return size_; }
+        size_t available() const  { return size_; }
 
     private:
         char   buf_[CAPACITY];

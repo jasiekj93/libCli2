@@ -16,10 +16,10 @@ namespace cli2::programs
     class Cat : public Program
     {
     public:
-        Cat() noexcept : Program("cat", "Concatenate and print files") {}
+        Cat()  : Program("cat", "Concatenate and print files") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
-        etl::string_view getSynopsis() const noexcept override;
+        etl::string_view getSynopsis() const  override;
     };
 
 } // namespace cli2::programs

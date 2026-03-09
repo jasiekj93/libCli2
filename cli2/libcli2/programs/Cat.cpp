@@ -12,7 +12,7 @@
 
 namespace cli2::programs
 {
-    etl::string_view Cat::getSynopsis() const noexcept
+    etl::string_view Cat::getSynopsis() const 
     {
         return "cat [file...]";
     }

@@ -39,14 +39,14 @@ namespace cli2
          * @brief Read up to maxLen bytes into buf.
          * @return Number of bytes actually copied.
          */
-        size_t read(char* buf, size_t maxLen) noexcept;
+        size_t read(char* buf, size_t maxLen) ;
 
         /**
          * @brief Read bytes until \n, \r, or the buffer is full.
          *        The delimiter is consumed but not stored.
          * @return Number of bytes copied (excluding delimiter, always null-terminated).
          */
-        size_t readLine(char* buf, size_t maxLen) noexcept;
+        size_t readLine(char* buf, size_t maxLen) ;
     };
 
     // --------------------------------------------------------------------- stream operators

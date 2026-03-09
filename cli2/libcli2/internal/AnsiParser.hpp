@@ -20,15 +20,15 @@ namespace cli2::internal
     {
     public:
         /** Reset state machine. */
-        void reset() noexcept;
+        void reset() ;
 
         /** Feed one raw byte from the UART. */
-        void feed(char c) noexcept;
+        void feed(char c) ;
 
-        bool hasKey() const noexcept { return !pending_.empty(); }
+        bool hasKey() const  { return !pending_.empty(); }
 
         /** Consume and return the oldest pending key. */
-        Key getKey() noexcept;
+        Key getKey() ;
 
     private:
         enum class State : uint8_t { NORMAL, ESCAPE, CSI, SS3 };
@@ -39,11 +39,11 @@ namespace cli2::internal
 
         etl::queue<Key, 4> pending_;
 
-        void emit(KeyCode code, char ch = '\0') noexcept;
-        void handleNormal(char c) noexcept;
-        void handleEscape(char c) noexcept;
-        void handleCsi(char c) noexcept;
-        void handleSs3(char c) noexcept;
+        void emit(KeyCode code, char ch = '\0') ;
+        void handleNormal(char c) ;
+        void handleEscape(char c) ;
+        void handleCsi(char c) ;
+        void handleSs3(char c) ;
     };
 
 } // namespace cli2::internal

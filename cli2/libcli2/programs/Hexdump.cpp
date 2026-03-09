@@ -33,7 +33,7 @@ namespace cli2::programs
 
     // -----------------------------------------------------------------------
 
-    etl::string_view Hexdump::getSynopsis() const noexcept
+    etl::string_view Hexdump::getSynopsis() const 
     {
         return "hexdump <path>";
     }

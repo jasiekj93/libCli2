@@ -34,8 +34,8 @@ namespace cli2::internal
     struct Stage
     {
         Arguments args;
-        bool empty() const noexcept { return args.empty(); }
-        const char* name() const noexcept
+        bool empty() const  { return args.empty(); }
+        const char* name() const 
         { return args.empty() ? "" : args.front().c_str(); }
     };
 
@@ -49,7 +49,7 @@ namespace cli2::internal
         RedirectMode mode   = RedirectMode::NONE;
         etl::string<Configuration::MAX_PATH_LENGTH> path;
 
-        bool active() const noexcept { return mode != RedirectMode::NONE; }
+        bool active() const  { return mode != RedirectMode::NONE; }
     };
 
     // -----------------------------------------------------------------------
@@ -60,7 +60,7 @@ namespace cli2::internal
         etl::vector<Stage, Configuration::MAX_PIPE_STAGES> stages;
         Redirect redirect;
 
-        bool empty() const noexcept { return stages.empty(); }
+        bool empty() const  { return stages.empty(); }
     };
 
     // -----------------------------------------------------------------------
@@ -69,11 +69,11 @@ namespace cli2::internal
     class CommandParser
     {
     public:
-        static Pipeline parse(etl::string_view line) noexcept;
+        static Pipeline parse(etl::string_view line) ;
 
     private:
-        static void skipSpaces(const char*& p) noexcept;
-        static void readToken(const char*& p, etl::istring& out) noexcept;
+        static void skipSpaces(const char*& p) ;
+        static void readToken(const char*& p, etl::istring& out) ;
     };
 
 } // namespace cli2::internal

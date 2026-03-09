@@ -39,20 +39,20 @@ namespace cli2
          * @param optstring  Option characters; append ':' for options that take
          *                   an argument, e.g. "o:v" for -o <val> and -v.
          */
-        Getopt(const Arguments& args, etl::string_view optstring) noexcept;
+        Getopt(const Arguments& args, etl::string_view optstring) ;
 
         /**
          * @brief Advance to the next option.
          * @return  Option character, -1 when done, '?' for unknown option,
          *          ':' when a required argument is missing.
          */
-        int next() noexcept;
+        int next() ;
 
         /** Argument value for the last option (valid when option has ':').*/
-        etl::string_view optarg() const noexcept { return optarg_; }
+        etl::string_view optarg() const  { return optarg_; }
 
         /** Index of the first non-option argument after parsing. */
-        int optind() const noexcept { return idx_; }
+        int optind() const  { return idx_; }
 
     private:
         const Arguments& args_;
@@ -62,7 +62,7 @@ namespace cli2
         etl::string_view optarg_;
 
         /** Returns index in optstring_ for flag c, or -1 if not found. */
-        int findOpt(char c) const noexcept;
+        int findOpt(char c) const ;
     };
 
 } // namespace cli2

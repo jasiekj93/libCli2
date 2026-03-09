@@ -9,7 +9,7 @@
 
 namespace cli2::programs
 {
-    etl::string_view Man::getSynopsis() const noexcept
+    etl::string_view Man::getSynopsis() const 
     {
         return "man <program>";
     }

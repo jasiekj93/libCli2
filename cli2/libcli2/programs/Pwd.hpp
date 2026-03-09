@@ -14,8 +14,8 @@ namespace cli2::programs
     class Pwd : public Program
     {
     public:
-        Pwd() noexcept : Program("pwd", "Print working directory") {}
+        Pwd()  : Program("pwd", "Print working directory") {}
 
-        int run(const Arguments& args, ProgramContext& ctx) override;        etl::string_view getSynopsis() const noexcept override;    };
+        int run(const Arguments& args, ProgramContext& ctx) override;        etl::string_view getSynopsis() const  override;    };
 
 } // namespace cli2::programs

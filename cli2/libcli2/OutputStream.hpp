@@ -30,24 +30,13 @@ namespace cli2
          * @brief Flush any internal write buffer to the underlying sink.
          *        The default implementation is a no-op; override when buffering is used.
          */
-        virtual void flush() noexcept {}
+        virtual void flush()  {}
 
-        // ------------------------------------------------------------------ helpers
-
-        /** Write a string_view (also accepts const char* via implicit conversion). */
-        void write(etl::string_view sv) noexcept;
-
-        /** Write \r\n. */
-        void newline() noexcept;
-
-        /** Write a decimal representation of a signed integer. */
-        void writeInt(int64_t v) noexcept;
-
-        /** Write a decimal representation of an unsigned integer. */
-        void writeUInt(uint64_t v) noexcept;
+        void write(etl::string_view sv) ;
+        void newline() ;
+        void writeInt(int64_t v) ;
+        void writeUInt(uint64_t v) ;
     };
-
-    // --------------------------------------------------------------------- stream operators
 
     /** os << 'x' */
     inline OutputStream& operator<<(OutputStream& os, char c)

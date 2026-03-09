@@ -8,7 +8,7 @@
 
 namespace cli2
 {
-    size_t InputStream::read(char* buf, size_t maxLen) noexcept
+    size_t InputStream::read(char* buf, size_t maxLen) 
     {
         size_t n = 0;
         while (n < maxLen && !empty())
@@ -16,7 +16,7 @@ namespace cli2
         return n;
     }
 
-    size_t InputStream::readLine(char* buf, size_t maxLen) noexcept
+    size_t InputStream::readLine(char* buf, size_t maxLen) 
     {
         size_t n = 0;
         while (n < maxLen - 1 && !empty())

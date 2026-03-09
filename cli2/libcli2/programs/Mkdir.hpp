@@ -15,11 +15,11 @@ namespace cli2::programs
     class Mkdir : public Program
     {
     public:
-        Mkdir() noexcept : Program("mkdir", "Create directories") {}
+        Mkdir()  : Program("mkdir", "Create directories") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
-        OptionList       getOptions()  const noexcept override;
-        etl::string_view getSynopsis() const noexcept override;
+        OptionList       getOptions()  const  override;
+        etl::string_view getSynopsis() const  override;
     };
 
 } // namespace cli2::programs

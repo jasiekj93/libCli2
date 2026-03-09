@@ -26,7 +26,7 @@ namespace cli2::internal
         static void resolve(etl::string_view cwd,
                             etl::string_view input,
                             char*            result,
-                            size_t           maxLen) noexcept;
+                            size_t           maxLen) ;
 
         /**
          * @brief Resolve 'input' relative to 'cwd' into an etl::string.
@@ -34,15 +34,15 @@ namespace cli2::internal
          */
         static void resolve(etl::string_view cwd,
                             etl::string_view input,
-                            etl::istring&    result) noexcept;
+                            etl::istring&    result) ;
 
         /**
          * @brief Normalise a path in-place: collapse //, resolve . and ..
          */
-        static void normalise(char* path) noexcept;
+        static void normalise(char* path) ;
 
         /** Return a string_view pointing to the basename part of a path. */
-        static etl::string_view basename(etl::string_view path) noexcept;
+        static etl::string_view basename(etl::string_view path) ;
     };
 
 } // namespace cli2::internal

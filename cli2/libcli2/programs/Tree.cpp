@@ -15,12 +15,12 @@
 
 namespace cli2::programs
 {
-    OptionList Tree::getOptions() const noexcept
+    OptionList Tree::getOptions() const 
     {
         return {{{'a', false, "", "show hidden files"}}};
     }
 
-    etl::string_view Tree::getSynopsis() const noexcept
+    etl::string_view Tree::getSynopsis() const 
     {
         return "tree [-a] [path]";
     }
@@ -77,7 +77,7 @@ namespace cli2::programs
                     int                  depth,
                     char*                prefix,
                     size_t&              dirs,
-                    size_t&              files) noexcept
+                    size_t&              files) 
     {
         if (depth >= MAX_DEPTH) return;
 

@@ -10,7 +10,7 @@
 
 namespace cli2::programs
 {
-    etl::string_view Touch::getSynopsis() const noexcept
+    etl::string_view Touch::getSynopsis() const 
     {
         return "touch <path> [path...]";
     }

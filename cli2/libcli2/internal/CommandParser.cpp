@@ -8,7 +8,7 @@
 
 namespace cli2::internal
 {
-    Pipeline CommandParser::parse(etl::string_view line) noexcept
+    Pipeline CommandParser::parse(etl::string_view line) 
     {
         Pipeline pl;
         if (line.empty()) return pl;
@@ -56,12 +56,12 @@ namespace cli2::internal
         return pl;
     }
 
-    void CommandParser::skipSpaces(const char*& p) noexcept
+    void CommandParser::skipSpaces(const char*& p) 
     {
         while (*p == ' ' || *p == '\t') ++p;
     }
 
-    void CommandParser::readToken(const char*& p, etl::istring& out) noexcept
+    void CommandParser::readToken(const char*& p, etl::istring& out) 
     {
         out.clear();
         while (*p && *p != ' ' && *p != '\t' && *p != '|' && *p != '>')

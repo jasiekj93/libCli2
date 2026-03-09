@@ -22,19 +22,19 @@ namespace cli2::programs
     class Man : public Program
     {
     public:
-        Man() noexcept : Program("man", "Display manual page for a program") {}
+        Man()  : Program("man", "Display manual page for a program") {}
 
         /**
          * @brief Bind this program to a terminal so it can look up other programs.
          * @param terminal  The terminal whose program list is searched.
          */
-        void setTerminal(const internal::TerminalImpl& terminal) noexcept
+        void setTerminal(const internal::TerminalImpl& terminal) 
         {
             terminal_ = &terminal;
         }
 
         int              run(const Arguments& args, ProgramContext& ctx) override;
-        etl::string_view getSynopsis() const noexcept override;
+        etl::string_view getSynopsis() const  override;
 
     private:
         const internal::TerminalImpl* terminal_ = nullptr;

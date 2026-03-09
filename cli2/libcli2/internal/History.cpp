@@ -8,7 +8,7 @@
 
 namespace cli2::internal
 {
-    void History::push(etl::string_view line) noexcept
+    void History::push(etl::string_view line) 
     {
         if (line.empty()) return;
 
@@ -22,12 +22,12 @@ namespace cli2::internal
         resetCursor();
     }
 
-    void History::resetCursor() noexcept
+    void History::resetCursor() 
     {
         cursor_ = INVALID;
     }
 
-    const char* History::older() noexcept
+    const char* History::older() 
     {
         if (count_ == 0) return nullptr;
         if (cursor_ == INVALID)
@@ -43,7 +43,7 @@ namespace cli2::internal
         return buf_[cursor_].c_str();
     }
 
-    const char* History::newer() noexcept
+    const char* History::newer() 
     {
         if (cursor_ == INVALID) return nullptr;
         if (cursor_ == head_)
@@ -55,7 +55,7 @@ namespace cli2::internal
         return buf_[cursor_].c_str();
     }
 
-    void History::clear() noexcept
+    void History::clear() 
     {
         head_  = 0;
         count_ = 0;

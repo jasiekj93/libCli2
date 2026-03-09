@@ -17,7 +17,7 @@ namespace cli2
         file_.write(etl::span<const uint8_t>(&byte, 1));
     }
 
-    void OutputFileStream::flush() noexcept
+    void OutputFileStream::flush() 
     {
         file_.sync();
     }

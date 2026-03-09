@@ -63,21 +63,21 @@ namespace cli2::internal
         /**
          * @param out   Terminal output stream (UART TX or similar).
          */
-        explicit TerminalImpl(OutputStream& out) noexcept;
+        explicit TerminalImpl(OutputStream& out) ;
 
         /**
          * @param out   Terminal output stream (UART TX or similar).
          * @param err   Error output stream (may be the same as out).
          */
-        TerminalImpl(OutputStream& out, OutputStream& err) noexcept;
+        TerminalImpl(OutputStream& out, OutputStream& err) ;
 
         // ------------------------------------------------------------------ configuration
 
         /** Attach a filesystem.  Required for filesystem-related programs. */
-        void setFilesystem(cli2::filesystem::System& fs) noexcept;
+        void setFilesystem(cli2::filesystem::System& fs) ;
 
         /** Register a program.  Returns false if the registry is full. */
-        bool addProgram(Program& prog) noexcept;
+        bool addProgram(Program& prog) ;
 
         // ------------------------------------------------------------------ Terminal interface
 
@@ -85,23 +85,23 @@ namespace cli2::internal
          * @brief Feed one character received from the UART.
          *        Call this from your UART ISR or polling loop.
          */
-        void processChar(char c) noexcept override;
+        void processChar(char c)  override;
 
         /** Change the prompt string. */
-        void setPrompt(etl::string_view p) noexcept override;
+        void setPrompt(etl::string_view p)  override;
 
         /**
          * @brief Print banner + first prompt.
          *        Call once after configuration, before feeding characters.
          */
-        void start() noexcept;
+        void start() ;
 
         // ------------------------------------------------------------------ accessors
 
-        const char* getCwd() const noexcept { return cwd_.c_str(); }
+        const char* getCwd() const  { return cwd_.c_str(); }
 
         /** Read-only access to the registered program list. */
-        const etl::vector<Program*, Configuration::MAX_PROGRAMS>& programs() const noexcept
+        const etl::vector<Program*, Configuration::MAX_PROGRAMS>& programs() const 
         {
             return programs_;
         }
@@ -116,21 +116,21 @@ namespace cli2::internal
         using RawKeyHandler = void(*)(void* ctx, const Key& key);
 
         /** Install a raw key handler. While active, keys bypass LineEditor. */
-        void setRawKeyHandler(RawKeyHandler fn, void* ctx) noexcept
+        void setRawKeyHandler(RawKeyHandler fn, void* ctx) 
         {
             rawKeyFn_  = fn;
             rawKeyCtx_ = ctx;
         }
 
         /** Remove the raw key handler and return to normal line-editing mode. */
-        void clearRawKeyHandler() noexcept
+        void clearRawKeyHandler() 
         {
             rawKeyFn_  = nullptr;
             rawKeyCtx_ = nullptr;
         }
 
         /** Show the prompt again (call from a raw-mode program on exit). */
-        void reprompt() noexcept
+        void reprompt() 
         {
             lineEditor_.reset();
             showPrompt();
@@ -161,15 +161,15 @@ namespace cli2::internal
 
         // ------------------------------------------------------------------ private methods
 
-        void showPrompt() noexcept;
-        void executeLine(const char* line) noexcept;
-        void executePipeline(Pipeline& pl) noexcept;
-        void runStage(Stage& stage, InputStream* stageIn, OutputStream& stageOut) noexcept;
-        Program* findProgram(const char* name) const noexcept;
-        void doBuiltinCd(etl::string_view path) noexcept;
+        void showPrompt() ;
+        void executeLine(const char* line) ;
+        void executePipeline(Pipeline& pl) ;
+        void runStage(Stage& stage, InputStream* stageIn, OutputStream& stageOut) ;
+        Program* findProgram(const char* name) const ;
+        void doBuiltinCd(etl::string_view path) ;
 
         /** Tab-completion callback passed to LineEditor. */
-        static bool doComplete(void* ctx, etl::string_view prefix, etl::istring& out) noexcept;
+        static bool doComplete(void* ctx, etl::string_view prefix, etl::istring& out) ;
     };
 
 } // namespace cli2::internal

@@ -44,12 +44,12 @@ namespace cli2::programs
         // Rows available for file content (last row is the status bar)
         static constexpr size_t DISPLAY_ROWS = 22;
 
-        Ed() noexcept : Program("ed", "Simple full-screen text editor") {}
+        Ed()  : Program("ed", "Simple full-screen text editor") {}
 
-        void setTerminal(internal::TerminalImpl& t) noexcept { terminal_ = &t; }
+        void setTerminal(internal::TerminalImpl& t)  { terminal_ = &t; }
 
         int              run(const Arguments& args, ProgramContext& ctx) override;
-        etl::string_view getSynopsis() const noexcept override;
+        etl::string_view getSynopsis() const  override;
 
     private:
         using EdLine = etl::string<Configuration::MAX_LINE_LENGTH>;
@@ -68,46 +68,46 @@ namespace cli2::programs
         bool   modified_  = false;
 
         // ---- file I/O ---------------------------------------------------
-        bool loadFile()  noexcept;
-        bool saveFile()  noexcept;
+        bool loadFile()  ;
+        bool saveFile()  ;
 
         // ---- rendering --------------------------------------------------
-        void initialRender()      noexcept;
-        void renderContent()      noexcept;
-        void renderLine(size_t screenRow, size_t lineIdx) noexcept;
-        void renderStatusBar()    noexcept;
-        void moveCursorToPos()    noexcept;
+        void initialRender()      ;
+        void renderContent()      ;
+        void renderLine(size_t screenRow, size_t lineIdx) ;
+        void renderStatusBar()    ;
+        void moveCursorToPos()    ;
 
         // ---- scroll -----------------------------------------------------
-        void adjustScroll()       noexcept;
+        void adjustScroll()       ;
 
         // ---- editing ----------------------------------------------------
-        void insertChar(char c)   noexcept;
-        void insertNewline()      noexcept;
-        void doBackspace()        noexcept;
-        void doDelete()           noexcept;
+        void insertChar(char c)   ;
+        void insertNewline()      ;
+        void doBackspace()        ;
+        void doDelete()           ;
 
         // ---- cursor movement --------------------------------------------
-        void moveCursorUp()       noexcept;
-        void moveCursorDown()     noexcept;
-        void moveCursorLeft()     noexcept;
-        void moveCursorRight()    noexcept;
-        void moveCursorLineHome() noexcept;
-        void moveCursorLineEnd()  noexcept;
-        void clampCursorCol()     noexcept;
+        void moveCursorUp()       ;
+        void moveCursorDown()     ;
+        void moveCursorLeft()     ;
+        void moveCursorRight()    ;
+        void moveCursorLineHome() ;
+        void moveCursorLineEnd()  ;
+        void clampCursorCol()     ;
 
         // ---- exit -------------------------------------------------------
-        void exitEditor(bool save) noexcept;
+        void exitEditor(bool save) ;
 
         // ---- raw-mode callback ------------------------------------------
-        static void onKey(void* ctx, const Key& key) noexcept;
-        void        handleKey(const Key& key)         noexcept;
+        static void onKey(void* ctx, const Key& key) ;
+        void        handleKey(const Key& key)         ;
 
         // ---- VT100 helpers ----------------------------------------------
-        void write(etl::string_view sv) noexcept { if (output_) output_->write(sv); }
-        void putChar(char c)            noexcept { if (output_) output_->putChar(c); }
-        void eraseToEol()               noexcept { write("\x1b[K"); }
-        void gotoXY(size_t row, size_t col) noexcept; ///< 1-based VT100 cursor position
+        void write(etl::string_view sv)  { if (output_) output_->write(sv); }
+        void putChar(char c)             { if (output_) output_->putChar(c); }
+        void eraseToEol()                { write("\x1b[K"); }
+        void gotoXY(size_t row, size_t col) ; ///< 1-based VT100 cursor position
     };
 
 } // namespace cli2::programs

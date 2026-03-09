@@ -8,11 +8,11 @@
 
 namespace cli2
 {
-    Getopt::Getopt(const Arguments& args, etl::string_view optstring) noexcept
+    Getopt::Getopt(const Arguments& args, etl::string_view optstring) 
         : args_(args), optstring_(optstring)
     {}
 
-    int Getopt::next() noexcept
+    int Getopt::next() 
     {
         optarg_ = {};
 
@@ -84,7 +84,7 @@ namespace cli2
         return -1;
     }
 
-    int Getopt::findOpt(char c) const noexcept
+    int Getopt::findOpt(char c) const 
     {
         for (int i = 0; i < static_cast<int>(optstring_.size()); ++i)
         {

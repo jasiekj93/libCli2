@@ -8,7 +8,7 @@
 
 namespace cli2::internal
 {
-    void LineEditor::reset() noexcept
+    void LineEditor::reset() 
     {
         line_.clear();
         cursor_   = 0;
@@ -17,7 +17,7 @@ namespace cli2::internal
         if (hist_) hist_->resetCursor();
     }
 
-    void LineEditor::handleKey(const Key& key) noexcept
+    void LineEditor::handleKey(const Key& key) 
     {
         if (complete_) return;
 
@@ -46,24 +46,24 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ VT100 helpers
 
-    void LineEditor::vtLeft(size_t n) noexcept
+    void LineEditor::vtLeft(size_t n) 
     {
         if (n == 0 || !out_) return;
         out_->write("\x1B["); out_->writeUInt(n); out_->putChar('D');
     }
 
-    void LineEditor::vtRight(size_t n) noexcept
+    void LineEditor::vtRight(size_t n) 
     {
         if (n == 0 || !out_) return;
         out_->write("\x1B["); out_->writeUInt(n); out_->putChar('C');
     }
 
-    void LineEditor::vtEraseEol() noexcept
+    void LineEditor::vtEraseEol() 
     {
         if (out_) out_->write("\x1B[K");
     }
 
-    void LineEditor::repaintFromCursor() noexcept
+    void LineEditor::repaintFromCursor() 
     {
         if (!out_) return;
         out_->write(line_.c_str() + cursor_);
@@ -72,7 +72,7 @@ namespace cli2::internal
         vtLeft(tail);
     }
 
-    void LineEditor::replaceDisplayedLine(const char* newText) noexcept
+    void LineEditor::replaceDisplayedLine(const char* newText) 
     {
         if (!out_) return;
         vtLeft(cursor_);
@@ -84,7 +84,7 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ editing
 
-    void LineEditor::insertChar(char c) noexcept
+    void LineEditor::insertChar(char c) 
     {
         if (line_.size() >= Configuration::MAX_LINE_LENGTH - 1) return;
         if (!out_) return;
@@ -106,7 +106,7 @@ namespace cli2::internal
         }
     }
 
-    void LineEditor::doBackspace() noexcept
+    void LineEditor::doBackspace() 
     {
         if (cursor_ == 0) return;
         line_.erase(cursor_ - 1, 1);
@@ -115,21 +115,21 @@ namespace cli2::internal
         repaintFromCursor();
     }
 
-    void LineEditor::doDelete() noexcept
+    void LineEditor::doDelete() 
     {
         if (cursor_ >= line_.size()) return;
         line_.erase(cursor_, 1);
         repaintFromCursor();
     }
 
-    void LineEditor::killToEnd() noexcept
+    void LineEditor::killToEnd() 
     {
         if (cursor_ >= line_.size()) return;
         line_.erase(cursor_, line_.size() - cursor_);
         vtEraseEol();
     }
 
-    void LineEditor::killLine() noexcept
+    void LineEditor::killLine() 
     {
         if (line_.empty()) return;
         vtLeft(cursor_);
@@ -138,7 +138,7 @@ namespace cli2::internal
         cursor_ = 0;
     }
 
-    void LineEditor::killWord() noexcept
+    void LineEditor::killWord() 
     {
         if (cursor_ == 0) return;
         size_t end = cursor_;
@@ -152,28 +152,28 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ cursor movement
 
-    void LineEditor::moveCursorLeft() noexcept
+    void LineEditor::moveCursorLeft() 
     {
         if (cursor_ == 0) return;
         --cursor_;
         vtLeft(1);
     }
 
-    void LineEditor::moveCursorRight() noexcept
+    void LineEditor::moveCursorRight() 
     {
         if (cursor_ >= line_.size()) return;
         ++cursor_;
         vtRight(1);
     }
 
-    void LineEditor::moveCursorHome() noexcept
+    void LineEditor::moveCursorHome() 
     {
         if (cursor_ == 0) return;
         vtLeft(cursor_);
         cursor_ = 0;
     }
 
-    void LineEditor::moveCursorEnd() noexcept
+    void LineEditor::moveCursorEnd() 
     {
         size_t remaining = line_.size() - cursor_;
         if (remaining == 0) return;
@@ -183,14 +183,14 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ lifecycle
 
-    void LineEditor::onEnter() noexcept
+    void LineEditor::onEnter() 
     {
         if (out_) out_->newline();
         if (hist_) hist_->push(etl::string_view(line_.c_str(), line_.size()));
         complete_ = true;
     }
 
-    void LineEditor::abortLine() noexcept
+    void LineEditor::abortLine() 
     {
         if (out_) { out_->write("^C"); out_->newline(); }
         if (hist_) hist_->resetCursor();
@@ -202,14 +202,14 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ history
 
-    void LineEditor::historyOlder() noexcept
+    void LineEditor::historyOlder() 
     {
         if (!hist_) return;
         const char* entry = hist_->older();
         if (entry) replaceDisplayedLine(entry);
     }
 
-    void LineEditor::historyNewer() noexcept
+    void LineEditor::historyNewer() 
     {
         if (!hist_) return;
         const char* entry = hist_->newer();
@@ -218,7 +218,7 @@ namespace cli2::internal
 
     // ------------------------------------------------------------------ tab completion
 
-    void LineEditor::doTab() noexcept
+    void LineEditor::doTab() 
     {
         if (!completeFn_ || !out_) return;
 

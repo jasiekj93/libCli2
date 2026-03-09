@@ -53,7 +53,7 @@ namespace cli2::programs
      * @brief Register all built-in programs with a TerminalImpl instance.
      * @param terminal  The terminal to register programs with.
      */
-    inline void registerAll(internal::TerminalImpl& terminal) noexcept
+    inline void registerAll(internal::TerminalImpl& terminal) 
     {
         terminal.addProgram(g_echo);
         terminal.addProgram(g_pwd);

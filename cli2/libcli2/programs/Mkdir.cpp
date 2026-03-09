@@ -10,12 +10,12 @@
 
 namespace cli2::programs
 {
-    OptionList Mkdir::getOptions() const noexcept
+    OptionList Mkdir::getOptions() const 
     {
         return {{{ 'p', false, "", "no error if existing, create parents as needed" }}};
     }
 
-    etl::string_view Mkdir::getSynopsis() const noexcept
+    etl::string_view Mkdir::getSynopsis() const 
     {
         return "mkdir [-p] <dir> [dir...]";
     }

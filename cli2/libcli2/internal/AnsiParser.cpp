@@ -8,13 +8,13 @@
 
 namespace cli2::internal
 {
-    void AnsiParser::reset() noexcept
+    void AnsiParser::reset() 
     {
         state_  = State::NORMAL;
         csiLen_ = 0;
     }
 
-    void AnsiParser::feed(char c) noexcept
+    void AnsiParser::feed(char c) 
     {
         switch (state_)
         {
@@ -25,20 +25,20 @@ namespace cli2::internal
         }
     }
 
-    Key AnsiParser::getKey() noexcept
+    Key AnsiParser::getKey() 
     {
         Key k = pending_.front();
         pending_.pop();
         return k;
     }
 
-    void AnsiParser::emit(KeyCode code, char ch) noexcept
+    void AnsiParser::emit(KeyCode code, char ch) 
     {
         if (!pending_.full())
             pending_.push({code, ch});
     }
 
-    void AnsiParser::handleNormal(char c) noexcept
+    void AnsiParser::handleNormal(char c) 
     {
         if (c == '\x1B')           { state_ = State::ESCAPE; return; }
         if (c == '\r' || c == '\n'){ emit(KeyCode::ENTER);     return; }
@@ -65,7 +65,7 @@ namespace cli2::internal
             emit(KeyCode::PRINTABLE, c);
     }
 
-    void AnsiParser::handleEscape(char c) noexcept
+    void AnsiParser::handleEscape(char c) 
     {
         if (c == '[')
         {
@@ -84,7 +84,7 @@ namespace cli2::internal
         else             state_ = State::ESCAPE;
     }
 
-    void AnsiParser::handleSs3(char c) noexcept
+    void AnsiParser::handleSs3(char c) 
     {
         state_ = State::NORMAL;
         switch (c)
@@ -99,7 +99,7 @@ namespace cli2::internal
         }
     }
 
-    void AnsiParser::handleCsi(char c) noexcept
+    void AnsiParser::handleCsi(char c) 
     {
         if (c >= 0x20 && c <= 0x3F)
         {

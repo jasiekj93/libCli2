@@ -22,13 +22,13 @@ namespace cli2
     class OutputFileStream : public OutputStream
     {
     public:
-        explicit OutputFileStream(cli2::filesystem::File& file) noexcept
+        explicit OutputFileStream(cli2::filesystem::File& file) 
             : file_(file) {}
 
         virtual ~OutputFileStream() = default;
 
         void putChar(char c) override;
-        void flush()  noexcept override;
+        void flush()   override;
 
     private:
         cli2::filesystem::File& file_;
@@ -40,7 +40,7 @@ namespace cli2
     class InputFileStream : public InputStream
     {
     public:
-        explicit InputFileStream(cli2::filesystem::File& file) noexcept
+        explicit InputFileStream(cli2::filesystem::File& file) 
             : file_(file) {}
 
         virtual ~InputFileStream() = default;

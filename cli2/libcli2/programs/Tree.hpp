@@ -17,11 +17,11 @@ namespace cli2::programs
         static constexpr int MAX_DEPTH = 8;
 
     public:
-        Tree() noexcept : Program("tree", "Display directory tree") {}
+        Tree()  : Program("tree", "Display directory tree") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
-        OptionList       getOptions()  const noexcept override;
-        etl::string_view getSynopsis() const noexcept override;
+        OptionList       getOptions()  const  override;
+        etl::string_view getSynopsis() const  override;
 
     private:
         static void walk(ProgramContext& ctx,
@@ -30,7 +30,7 @@ namespace cli2::programs
                          int              depth,
                          char*            prefix,
                          size_t&          dirs,
-                         size_t&          files) noexcept;
+                         size_t&          files) ;
     };
 
 } // namespace cli2::programs

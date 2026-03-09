@@ -19,7 +19,7 @@ namespace cli2::programs
     // Public interface
     // -----------------------------------------------------------------------
 
-    etl::string_view Ed::getSynopsis() const noexcept
+    etl::string_view Ed::getSynopsis() const 
     {
         return "ed <path>";
     }
@@ -73,7 +73,7 @@ namespace cli2::programs
     // File I/O
     // -----------------------------------------------------------------------
 
-    bool Ed::loadFile() noexcept
+    bool Ed::loadFile() 
     {
         auto* file = fs_->createFileHandle(filePath_);
         if (!file || !file->open(cli2::filesystem::File::READ_ONLY))
@@ -112,7 +112,7 @@ namespace cli2::programs
         return !lines_.empty();
     }
 
-    bool Ed::saveFile() noexcept
+    bool Ed::saveFile() 
     {
         using Flags = filesystem::File::Flags;
         auto* file = fs_->createFileHandle(filePath_);
@@ -137,7 +137,7 @@ namespace cli2::programs
     // Rendering
     // -----------------------------------------------------------------------
 
-    void Ed::gotoXY(size_t row, size_t col) noexcept
+    void Ed::gotoXY(size_t row, size_t col) 
     {
         write("\x1b[");
         output_->writeUInt(static_cast<uint64_t>(row));
@@ -146,7 +146,7 @@ namespace cli2::programs
         putChar('H');
     }
 
-    void Ed::initialRender() noexcept
+    void Ed::initialRender() 
     {
         write("\x1b[2J");   // clear whole screen
         renderContent();
@@ -154,13 +154,13 @@ namespace cli2::programs
         moveCursorToPos();
     }
 
-    void Ed::renderContent() noexcept
+    void Ed::renderContent() 
     {
         for (size_t sr = 1; sr <= DISPLAY_ROWS; ++sr)
             renderLine(sr, scrollTop_ + sr - 1);
     }
 
-    void Ed::renderLine(size_t screenRow, size_t lineIdx) noexcept
+    void Ed::renderLine(size_t screenRow, size_t lineIdx) 
     {
         gotoXY(screenRow, 1);
         eraseToEol();
@@ -168,7 +168,7 @@ namespace cli2::programs
             write(lines_[lineIdx]);
     }
 
-    void Ed::renderStatusBar() noexcept
+    void Ed::renderStatusBar() 
     {
         gotoXY(DISPLAY_ROWS + 1, 1);
         write("\x1b[7m");   // reverse video
@@ -184,14 +184,14 @@ namespace cli2::programs
         write("\x1b[0m");   // reset attributes
     }
 
-    void Ed::moveCursorToPos() noexcept
+    void Ed::moveCursorToPos() 
     {
         size_t screenRow = (cursorRow_ - scrollTop_) + 1;
         size_t screenCol = cursorCol_ + 1;
         gotoXY(screenRow, screenCol);
     }
 
-    void Ed::adjustScroll() noexcept
+    void Ed::adjustScroll() 
     {
         if (cursorRow_ < scrollTop_)
             scrollTop_ = cursorRow_;
@@ -203,7 +203,7 @@ namespace cli2::programs
     // Cursor helpers
     // -----------------------------------------------------------------------
 
-    void Ed::clampCursorCol() noexcept
+    void Ed::clampCursorCol() 
     {
         size_t lineLen = lines_[cursorRow_].size();
         if (cursorCol_ > lineLen)
@@ -214,7 +214,7 @@ namespace cli2::programs
     // Editing
     // -----------------------------------------------------------------------
 
-    void Ed::insertChar(char c) noexcept
+    void Ed::insertChar(char c) 
     {
         auto& line = lines_[cursorRow_];
         if (!line.full())
@@ -230,7 +230,7 @@ namespace cli2::programs
         }
     }
 
-    void Ed::insertNewline() noexcept
+    void Ed::insertNewline() 
     {
         if (lines_.full()) return;
         auto& current = lines_[cursorRow_];
@@ -250,7 +250,7 @@ namespace cli2::programs
         moveCursorToPos();
     }
 
-    void Ed::doBackspace() noexcept
+    void Ed::doBackspace() 
     {
         if (cursorCol_ > 0)
         {
@@ -279,7 +279,7 @@ namespace cli2::programs
         }
     }
 
-    void Ed::doDelete() noexcept
+    void Ed::doDelete() 
     {
         auto& line = lines_[cursorRow_];
         if (cursorCol_ < line.size())
@@ -308,7 +308,7 @@ namespace cli2::programs
     // Cursor movement
     // -----------------------------------------------------------------------
 
-    void Ed::moveCursorUp() noexcept
+    void Ed::moveCursorUp() 
     {
         if (cursorRow_ == 0) return;
         --cursorRow_;
@@ -320,7 +320,7 @@ namespace cli2::programs
         moveCursorToPos();
     }
 
-    void Ed::moveCursorDown() noexcept
+    void Ed::moveCursorDown() 
     {
         if (cursorRow_ + 1 >= lines_.size()) return;
         ++cursorRow_;
@@ -332,7 +332,7 @@ namespace cli2::programs
         moveCursorToPos();
     }
 
-    void Ed::moveCursorLeft() noexcept
+    void Ed::moveCursorLeft() 
     {
         if (cursorCol_ > 0)
         {
@@ -350,7 +350,7 @@ namespace cli2::programs
         moveCursorToPos();
     }
 
-    void Ed::moveCursorRight() noexcept
+    void Ed::moveCursorRight() 
     {
         if (cursorCol_ < lines_[cursorRow_].size())
         {
@@ -368,14 +368,14 @@ namespace cli2::programs
         moveCursorToPos();
     }
 
-    void Ed::moveCursorLineHome() noexcept
+    void Ed::moveCursorLineHome() 
     {
         cursorCol_ = 0;
         renderStatusBar();
         moveCursorToPos();
     }
 
-    void Ed::moveCursorLineEnd() noexcept
+    void Ed::moveCursorLineEnd() 
     {
         cursorCol_ = lines_[cursorRow_].size();
         renderStatusBar();
@@ -386,7 +386,7 @@ namespace cli2::programs
     // Exit
     // -----------------------------------------------------------------------
 
-    void Ed::exitEditor(bool save) noexcept
+    void Ed::exitEditor(bool save) 
     {
         if (save)
         {
@@ -406,12 +406,12 @@ namespace cli2::programs
     // Raw-mode key handler
     // -----------------------------------------------------------------------
 
-    void Ed::onKey(void* ctx, const Key& key) noexcept
+    void Ed::onKey(void* ctx, const Key& key) 
     {
         static_cast<Ed*>(ctx)->handleKey(key);
     }
 
-    void Ed::handleKey(const Key& key) noexcept
+    void Ed::handleKey(const Key& key) 
     {
         switch (key.code)
         {

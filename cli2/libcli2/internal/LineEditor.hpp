@@ -40,23 +40,23 @@ namespace cli2::internal
          */
         using Completer = bool(*)(void* ctx, etl::string_view prefix, etl::istring& out);
 
-        void setOutput   (OutputStream& out) noexcept { out_  = &out;  }
-        void setHistory  (History&     hist) noexcept { hist_ = &hist; }
-        void setCompleter(Completer fn, void* ctx) noexcept { completeFn_ = fn; completeCtx_ = ctx; }
+        void setOutput   (OutputStream& out)  { out_  = &out;  }
+        void setHistory  (History&     hist)  { hist_ = &hist; }
+        void setCompleter(Completer fn, void* ctx)  { completeFn_ = fn; completeCtx_ = ctx; }
 
         // ------------------------------------------------------------------ state queries
 
-        bool isComplete()   const noexcept { return complete_; }
-        bool wasAborted()   const noexcept { return aborted_;  }
-        const char* getLine() const noexcept { return line_.c_str(); }
+        bool isComplete()   const  { return complete_; }
+        bool wasAborted()   const  { return aborted_;  }
+        const char* getLine() const  { return line_.c_str(); }
 
         // ------------------------------------------------------------------ lifecycle
 
-        void reset() noexcept;
+        void reset() ;
 
         // ------------------------------------------------------------------ key handling
 
-        void handleKey(const Key& key) noexcept;
+        void handleKey(const Key& key) ;
 
     private:
         Line          line_;
@@ -68,29 +68,29 @@ namespace cli2::internal
         Completer     completeFn_  = nullptr;
         void*         completeCtx_ = nullptr;
 
-        void vtLeft(size_t n) noexcept;
-        void vtRight(size_t n) noexcept;
-        void vtEraseEol() noexcept;
-        void repaintFromCursor() noexcept;
-        void replaceDisplayedLine(const char* newText) noexcept;
+        void vtLeft(size_t n) ;
+        void vtRight(size_t n) ;
+        void vtEraseEol() ;
+        void repaintFromCursor() ;
+        void replaceDisplayedLine(const char* newText) ;
 
-        void insertChar(char c) noexcept;
-        void doBackspace() noexcept;
-        void doDelete() noexcept;
-        void killToEnd() noexcept;
-        void killLine() noexcept;
-        void killWord() noexcept;
+        void insertChar(char c) ;
+        void doBackspace() ;
+        void doDelete() ;
+        void killToEnd() ;
+        void killLine() ;
+        void killWord() ;
 
-        void moveCursorLeft() noexcept;
-        void moveCursorRight() noexcept;
-        void moveCursorHome() noexcept;
-        void moveCursorEnd() noexcept;
+        void moveCursorLeft() ;
+        void moveCursorRight() ;
+        void moveCursorHome() ;
+        void moveCursorEnd() ;
 
-        void onEnter() noexcept;
-        void abortLine() noexcept;
-        void historyOlder() noexcept;
-        void historyNewer() noexcept;
-        void doTab() noexcept;
+        void onEnter() ;
+        void abortLine() ;
+        void historyOlder() ;
+        void historyNewer() ;
+        void doTab() ;
     };
 
 } // namespace cli2::internal

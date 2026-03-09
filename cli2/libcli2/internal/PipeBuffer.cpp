@@ -8,14 +8,14 @@
 
 namespace cli2::internal
 {
-    PipeBuffer::PipeBuffer() noexcept : head_(0), tail_(0), size_(0) {}
+    PipeBuffer::PipeBuffer()  : head_(0), tail_(0), size_(0) {}
 
-    void PipeBuffer::reset() noexcept
+    void PipeBuffer::reset() 
     {
         head_ = tail_ = size_ = 0;
     }
 
-    void PipeBuffer::putChar(char c) noexcept
+    void PipeBuffer::putChar(char c) 
     {
         if (size_ < CAPACITY)
         {
@@ -26,7 +26,7 @@ namespace cli2::internal
         // If full: silently drop (no heap, no exceptions)
     }
 
-    char PipeBuffer::getChar() noexcept
+    char PipeBuffer::getChar() 
     {
         if (size_ == 0) return '\0';
         char c = buf_[head_];

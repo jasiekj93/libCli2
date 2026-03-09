@@ -45,13 +45,13 @@ namespace cli2
         etl::optional<etl::reference_wrapper<cli2::filesystem::System>> filesystem;
         etl::string_view cwd;
 
-        bool hasInput()      const noexcept { return input.has_value(); }
-        bool hasFilesystem() const noexcept { return filesystem.has_value(); }
+        bool hasInput()      const  { return input.has_value(); }
+        bool hasFilesystem() const  { return filesystem.has_value(); }
 
-        InputStream& getInput() const noexcept
+        InputStream& getInput() const 
         { return input.value().get(); }
 
-        cli2::filesystem::System& getFilesystem() const noexcept
+        cli2::filesystem::System& getFilesystem() const 
         { return filesystem.value().get(); }
     };
 
@@ -62,7 +62,7 @@ namespace cli2
     {
     public:
         explicit Program(etl::string_view name,
-                         etl::string_view description = "") noexcept
+                         etl::string_view description = "") 
             : name(name), description(description) {}
 
         virtual ~Program() = default;
@@ -79,16 +79,16 @@ namespace cli2
          * @brief Return accepted options for documentation / man.
          *        Override in subclasses to describe flags.
          */
-        virtual OptionList getOptions() const noexcept { return {}; }
+        virtual OptionList getOptions() const  { return {}; }
 
         /**
          * @brief One-line synopsis shown by man, e.g. "ls [-l] [-a] [path...]".
          *        Override in subclasses.
          */
-        virtual etl::string_view getSynopsis() const noexcept { return ""; }
+        virtual etl::string_view getSynopsis() const  { return ""; }
 
-        etl::string_view getName()        const noexcept { return name; }
-        etl::string_view getDescription() const noexcept { return description; }
+        etl::string_view getName()        const  { return name; }
+        etl::string_view getDescription() const  { return description; }
 
     protected:
         etl::string_view name;

@@ -16,19 +16,19 @@ namespace cli2::programs
     class Ls : public Program
     {
     public:
-        Ls() noexcept : Program("ls", "List directory contents") {}
+        Ls()  : Program("ls", "List directory contents") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
-        OptionList       getOptions()  const noexcept override;
-        etl::string_view getSynopsis() const noexcept override;
+        OptionList       getOptions()  const  override;
+        etl::string_view getSynopsis() const  override;
 
     private:
         static void listDir(ProgramContext& ctx,
                             etl::string_view path,
                             bool longFmt,
-                            bool showHidden) noexcept;
+                            bool showHidden) ;
 
-        static void printSize(OutputStream& out, size_t sz) noexcept;
+        static void printSize(OutputStream& out, size_t sz) ;
     };
 
 } // namespace cli2::programs

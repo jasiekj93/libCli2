@@ -22,27 +22,27 @@ namespace cli2::internal
         using Line = etl::string<Configuration::MAX_LINE_LENGTH>;
 
         /** Add a line to history.  Ignores empty lines and consecutive duplicates. */
-        void push(etl::string_view line) noexcept;
+        void push(etl::string_view line) ;
 
         /** Reset navigation cursor to "after newest" position. */
-        void resetCursor() noexcept;
+        void resetCursor() ;
 
-        bool navigating() const noexcept { return cursor_ != INVALID; }
+        bool navigating() const  { return cursor_ != INVALID; }
 
         /**
          * @brief Step toward older entries (↑).
          * @return Pointer to the entry, or nullptr when already at the oldest.
          */
-        const char* older() noexcept;
+        const char* older() ;
 
         /**
          * @brief Step toward newer entries (↓).
          * @return Pointer to the entry, or nullptr when past the newest.
          */
-        const char* newer() noexcept;
+        const char* newer() ;
 
-        size_t size()  const noexcept { return count_; }
-        void   clear() noexcept;
+        size_t size()  const  { return count_; }
+        void   clear() ;
 
     private:
         static constexpr size_t CAPACITY = Configuration::MAX_HISTORY_ENTRIES;
@@ -53,7 +53,7 @@ namespace cli2::internal
         size_t count_  = 0;
         size_t cursor_ = INVALID;
 
-        size_t newest() const noexcept { return head_; }
+        size_t newest() const  { return head_; }
     };
 
 } // namespace cli2::internal

@@ -7,7 +7,7 @@
 #include <libcli2/programs/Pwd.hpp>
 
 namespace cli2::programs
-{    etl::string_view Pwd::getSynopsis() const noexcept
+{    etl::string_view Pwd::getSynopsis() const 
     {
         return "pwd";
     }
