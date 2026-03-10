@@ -1,49 +1,53 @@
-/**
- * @file FileStream.cpp
- * @author Adrian Szczepanski
- * @date 09-03-2026
- */
+#include "FileStream.hpp"
 
-#include <libcli2/FileStream.hpp>
 #include <etl/span.h>
 
-namespace cli2
+using namespace cli2;
+
+OutputFileStream::OutputFileStream(filesystem::File& file) 
+    : file(file)
 {
-    // ------------------------------------------------------------------ OutputFileStream
+}
 
-    void OutputFileStream::putChar(char c)
-    {
-        auto byte = static_cast<uint8_t>(c);
-        file_.write(etl::span<const uint8_t>(&byte, 1));
-    }
+void OutputFileStream::putChar(char c)
+{
+    auto byte = static_cast<uint8_t>(c);
+    file.write(etl::span<const uint8_t>(&byte, 1));
+}
 
-    void OutputFileStream::flush() 
-    {
-        file_.sync();
-    }
+void OutputFileStream::flush() 
+{
+    file.sync();
+}
 
-    // ------------------------------------------------------------------ InputFileStream
 
-    bool InputFileStream::empty() const
-    {
-        return file_.tell() >= file_.getSize();
-    }
+InputFileStream::InputFileStream(filesystem::File& file) 
+    : file(file)
+{
+}
 
-    char InputFileStream::getChar()
-    {
-        uint8_t byte = 0;
-        file_.read(etl::span<uint8_t>(&byte, 1));
-        return static_cast<char>(byte);
-    }
+bool InputFileStream::empty() const
+{
+    return (file.tell() >= file.getSize());
+}
 
-    char InputFileStream::peek() const
-    {
-        if (empty()) return '\0';
-        uint8_t byte = 0;
-        size_t pos = file_.tell();
-        file_.read(etl::span<uint8_t>(&byte, 1));
-        file_.seek(pos, cli2::filesystem::File::Origin::BEGINNING);
-        return static_cast<char>(byte);
-    }
+char InputFileStream::getChar()
+{
+    uint8_t byte = 0;
+    file.read(etl::span<uint8_t>(&byte, 1));
+    return static_cast<char>(byte);
+}
 
-} // namespace cli2
+char InputFileStream::peek() const
+{
+    if (empty()) 
+        return '\0';
+
+    uint8_t byte = 0;
+    size_t pos = file.tell();
+
+    file.read(etl::span<uint8_t>(&byte, 1));
+    file.seek(pos, cli2::filesystem::File::Origin::BEGINNING);
+
+    return static_cast<char>(byte);
+}

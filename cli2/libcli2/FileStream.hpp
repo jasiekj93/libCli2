@@ -6,9 +6,9 @@
  * @date 09-03-2026
  */
 
-#include <libcli2/filesystem/File.hpp>
 #include <libcli2/OutputStream.hpp>
 #include <libcli2/InputStream.hpp>
+#include <libcli2/filesystem/File.hpp>
 
 namespace cli2
 {
@@ -22,8 +22,7 @@ namespace cli2
     class OutputFileStream : public OutputStream
     {
     public:
-        explicit OutputFileStream(cli2::filesystem::File& file) 
-            : file_(file) {}
+        explicit OutputFileStream(filesystem::File&);
 
         virtual ~OutputFileStream() = default;
 
@@ -31,7 +30,7 @@ namespace cli2
         void flush()   override;
 
     private:
-        cli2::filesystem::File& file_;
+        cli2::filesystem::File& file;
     };
 
     /**
@@ -40,8 +39,7 @@ namespace cli2
     class InputFileStream : public InputStream
     {
     public:
-        explicit InputFileStream(cli2::filesystem::File& file) 
-            : file_(file) {}
+        explicit InputFileStream(filesystem::File&); 
 
         virtual ~InputFileStream() = default;
 
@@ -50,6 +48,6 @@ namespace cli2
         char peek() const override;
 
     private:
-        cli2::filesystem::File& file_;
+        cli2::filesystem::File& file;
     };
 }
