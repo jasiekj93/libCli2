@@ -133,7 +133,7 @@ namespace cli2::internal
         {
             using Flags = cli2::filesystem::File::Flags;
             unsigned flags = Flags::WRITE_ONLY | Flags::CREATE;
-            if (pl.redirect.mode == RedirectMode::APPEND)
+            if (pl.redirect.mode == Redirect::Mode::APPEND)
                 flags |= Flags::APPEND;
             else
                 flags |= Flags::TRUNCATE;

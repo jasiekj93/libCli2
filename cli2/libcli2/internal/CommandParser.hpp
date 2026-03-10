@@ -20,41 +20,47 @@
  *   \     escape next character (outside quotes)
  */
 
-#include <libcli2/Configuration.hpp>
-#include <libcli2/Arguments.hpp>
+#include <cstring>
+
 #include <etl/vector.h>
 #include <etl/string.h>
-#include <cstring>
+
+#include <libcli2/Configuration.hpp>
+#include <libcli2/Arguments.hpp>
 
 namespace cli2::internal
 {
-    // -----------------------------------------------------------------------
-    // Stage: one command + its arguments  (args[0] is the program name)
-    // -----------------------------------------------------------------------
+    /**
+     * @brief Stage: one command + its arguments  (args[0] is the program name)
+     * 
+     */
     struct Stage
     {
         Arguments args;
-        bool empty() const  { return args.empty(); }
-        const char* name() const 
+        inline bool empty() const { return args.empty(); }
+        inline const char* name() const 
         { return args.empty() ? "" : args.front().c_str(); }
     };
 
-    // -----------------------------------------------------------------------
-    // Redirect descriptor
-    // -----------------------------------------------------------------------
-    enum class RedirectMode : uint8_t { NONE, WRITE, APPEND };
-
     struct Redirect
     {
-        RedirectMode mode   = RedirectMode::NONE;
+        enum class Mode : uint8_t 
+        { 
+            NONE, 
+            WRITE, 
+            APPEND 
+        };
+
+        Mode mode = Mode::NONE;
         etl::string<Configuration::MAX_PATH_LENGTH> path;
 
-        bool active() const  { return mode != RedirectMode::NONE; }
+        bool active() const { return mode != Mode::NONE; }
     };
 
-    // -----------------------------------------------------------------------
-    // Pipeline: up to MAX_PIPE_STAGES stages + one optional redirect
-    // -----------------------------------------------------------------------
+    /**
+     * @brief Pipeline: up to MAX_PIPE_STAGES stages + one optional redirect
+     * 
+     */
     struct Pipeline
     {
         etl::vector<Stage, Configuration::MAX_PIPE_STAGES> stages;
@@ -63,17 +69,14 @@ namespace cli2::internal
         bool empty() const  { return stages.empty(); }
     };
 
-    // -----------------------------------------------------------------------
-    // CommandParser
-    // -----------------------------------------------------------------------
     class CommandParser
     {
     public:
-        static Pipeline parse(etl::string_view line) ;
+        static Pipeline parse(etl::string_view line);
 
     private:
-        static void skipSpaces(const char*& p) ;
-        static void readToken(const char*& p, etl::istring& out) ;
+        static void skipSpaces(const char*& );
+        static void readToken(const char*&, etl::istring& out);
     };
 
 } // namespace cli2::internal

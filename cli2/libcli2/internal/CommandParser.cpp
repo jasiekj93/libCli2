@@ -1,104 +1,125 @@
-/**
- * @file CommandParser.cpp
- * @author Adrian Szczepanski
- * @date 09-03-2026
- */
+#include "CommandParser.hpp"
 
-#include <libcli2/internal/CommandParser.hpp>
+using namespace cli2::internal;
 
-namespace cli2::internal
+Pipeline CommandParser::parse(etl::string_view line) 
 {
-    Pipeline CommandParser::parse(etl::string_view line) 
+    Pipeline pipeline;
+
+    if (line.empty()) 
+        return pipeline;
+
+    pipeline.stages.emplace_back();
+    const char* pointer = line.data();
+    const char* end = pointer + line.size();
+
+    while (pointer < end && *pointer)
     {
-        Pipeline pl;
-        if (line.empty()) return pl;
+        skipSpaces(pointer);
 
-        pl.stages.emplace_back();
-        const char* p = line.data();
-        const char* end = p + line.size();
+        if (not *pointer or pointer >= end) 
+            break;
 
-        while (p < end && *p)
+        if (*pointer == '|')
         {
-            skipSpaces(p);
-            if (!*p || p >= end) break;
-
-            if (*p == '|')
-            {
-                ++p;
-                if (!pl.stages.back().empty() && !pl.stages.full())
-                    pl.stages.emplace_back();
-                continue;
-            }
-
-            if (*p == '>')
-            {
-                ++p;
-                RedirectMode mode = RedirectMode::WRITE;
-                if (*p == '>') { ++p; mode = RedirectMode::APPEND; }
-                skipSpaces(p);
-                etl::string<Configuration::MAX_PATH_LENGTH> target;
-                readToken(p, target);
-                pl.redirect.mode = mode;
-                pl.redirect.path = target;
-                continue;
-            }
-
-            etl::string<Configuration::MAX_ARGUMENT_LENGTH> tok;
-            readToken(p, tok);
-            if (!tok.empty() && !pl.stages.back().args.full())
-                pl.stages.back().args.push_back(tok);
+            ++pointer;
+            if (not pipeline.stages.back().empty() and not pipeline.stages.full())
+                pipeline.stages.emplace_back();
+            continue;
         }
 
-        // Remove trailing empty stages
-        while (!pl.stages.empty() && pl.stages.back().empty())
-            pl.stages.pop_back();
-
-        return pl;
-    }
-
-    void CommandParser::skipSpaces(const char*& p) 
-    {
-        while (*p == ' ' || *p == '\t') ++p;
-    }
-
-    void CommandParser::readToken(const char*& p, etl::istring& out) 
-    {
-        out.clear();
-        while (*p && *p != ' ' && *p != '\t' && *p != '|' && *p != '>')
+        if (*pointer == '>')
         {
-            if (*p == '"')
-            {
-                ++p;
-                while (*p && *p != '"')
-                {
-                    if (*p == '\\' && *(p + 1)) ++p;
-                    if (!out.full()) out += *p;
-                    ++p;
-                }
-                if (*p == '"') ++p;
+            ++pointer;
+            Redirect::Mode mode = Redirect::Mode::WRITE;
+
+            if (*pointer == '>') 
+            { 
+                ++pointer; 
+                mode = Redirect::Mode::APPEND; 
             }
-            else if (*p == '\'')
+
+            skipSpaces(pointer);
+            etl::string<Configuration::MAX_PATH_LENGTH> target;
+            readToken(pointer, target);
+
+            pipeline.redirect.mode = mode;
+            pipeline.redirect.path = target;
+            continue;
+        }
+
+        etl::string<Configuration::MAX_ARGUMENT_LENGTH> token;
+        readToken(pointer, token);
+
+        if (not token.empty() and not pipeline.stages.back().args.full())
+            pipeline.stages.back().args.push_back(token);
+    }
+
+    // Remove trailing empty stages
+    while (not pipeline.stages.empty() and pipeline.stages.back().empty())
+        pipeline.stages.pop_back();
+
+    return pipeline;
+}
+
+void CommandParser::skipSpaces(const char*& pointer) 
+{
+    while (*pointer == ' ' or *pointer == '\t') 
+        ++pointer;
+}
+
+void CommandParser::readToken(const char*& pointer, etl::istring& out) 
+{
+    out.clear();
+    while (*pointer and *pointer != ' ' and *pointer != '\t' and 
+        *pointer != '|' and *pointer != '>')
+    {
+        if (*pointer == '"')
+        {
+            ++pointer;
+            while (*pointer and *pointer != '"')
             {
-                ++p;
-                while (*p && *p != '\'')
-                {
-                    if (!out.full()) out += *p;
-                    ++p;
-                }
-                if (*p == '\'') ++p;
+                if (*pointer == '\\' and *(pointer + 1)) 
+                    ++pointer;
+
+                if (not out.full()) 
+                    out += *pointer;
+
+                ++pointer;
             }
-            else if (*p == '\\' && *(p + 1))
+
+            if (*pointer == '"') 
+                ++pointer;
+        }
+        else if (*pointer == '\'')
+        {
+            ++pointer;
+            while (*pointer and *pointer != '\'')
             {
-                ++p;
-                if (!out.full()) out += *p;
-                ++p;
+                if (not out.full()) 
+                    out += *pointer;
+
+                ++pointer;
             }
-            else
-            {
-                if (!out.full()) out += *p;
-                ++p;
-            }
+
+            if (*pointer == '\'') 
+                ++pointer;
+        }
+        else if (*pointer == '\\' and *(pointer + 1))
+        {
+            ++pointer;
+
+            if (not out.full()) 
+                out += *pointer;
+
+            ++pointer;
+        }
+        else
+        {
+            if (not out.full()) 
+                out += *pointer;
+
+            ++pointer;
         }
     }
-
-} // namespace cli2::internal
+}
