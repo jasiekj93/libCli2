@@ -19,32 +19,26 @@ namespace cli2::internal
     class PipeBuffer : public OutputStream, public InputStream
     {
     public:
-        // Capacity is fixed at compile time via Configuration
         static constexpr size_t CAPACITY = Configuration::PIPE_BUFFER_SIZE;
 
-        PipeBuffer() ;
+        PipeBuffer();
 
-        void reset() ;
+        void reset();
+        size_t available() const { return size; }
 
-        // ------------------------------------------------------- OutputStream
+        //OutputStream
+        void putChar(char c) override;
 
-        void putChar(char c)  override;
-
-        // ------------------------------------------------------- InputStream
-
-        bool empty() const  override { return size_ == 0; }
-
+        //InputStream
+        inline bool empty() const override { return size == 0; }
         char getChar()  override;
-
-        char peek() const  override { return empty() ? '\0' : buf_[head_]; }
-
-        size_t available() const  { return size_; }
+        inline char peek() const override { return empty() ? '\0' : buffer[head]; }
 
     private:
-        char   buf_[CAPACITY];
-        size_t head_;
-        size_t tail_;
-        size_t size_;
+        char buffer[CAPACITY];
+        size_t head;
+        size_t tail;
+        size_t size;
     };
 
 } // namespace cli2::internal

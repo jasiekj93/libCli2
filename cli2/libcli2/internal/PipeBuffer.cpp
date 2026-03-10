@@ -1,38 +1,37 @@
-/**
- * @file PipeBuffer.cpp
- * @author Adrian Szczepanski
- * @date 09-03-2026
- */
+#include "PipeBuffer.hpp"
 
-#include <libcli2/internal/PipeBuffer.hpp>
+using namespace cli2::internal;
 
-namespace cli2::internal
+PipeBuffer::PipeBuffer()  
+    : head(0)
+    , tail(0)
+    , size(0) 
 {
-    PipeBuffer::PipeBuffer()  : head_(0), tail_(0), size_(0) {}
+}
 
-    void PipeBuffer::reset() 
+void PipeBuffer::reset() 
+{
+    head = tail = size = 0;
+}
+
+void PipeBuffer::putChar(char c) 
+{
+    if (size < CAPACITY)
     {
-        head_ = tail_ = size_ = 0;
+        buffer[tail] = c;
+        tail = (tail + 1) % CAPACITY;
+        ++size;
     }
+    // If full: silently drop (no heap, no exceptions)
+}
 
-    void PipeBuffer::putChar(char c) 
-    {
-        if (size_ < CAPACITY)
-        {
-            buf_[tail_] = c;
-            tail_ = (tail_ + 1) % CAPACITY;
-            ++size_;
-        }
-        // If full: silently drop (no heap, no exceptions)
-    }
+char PipeBuffer::getChar() 
+{
+    if (size == 0) 
+        return '\0';
 
-    char PipeBuffer::getChar() 
-    {
-        if (size_ == 0) return '\0';
-        char c = buf_[head_];
-        head_ = (head_ + 1) % CAPACITY;
-        --size_;
-        return c;
-    }
-
-} // namespace cli2::internal
+    char c = buffer[head];
+    head = (head + 1) % CAPACITY;
+    --size;
+    return c;
+}
