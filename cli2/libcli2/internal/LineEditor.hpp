@@ -15,12 +15,14 @@
  * so the terminal display stays in sync without reprinting the prompt.
  */
 
+#include <cstring>
+
+#include <etl/string.h>
+
 #include <libcli2/Configuration.hpp>
 #include <libcli2/Keys.hpp>
 #include <libcli2/OutputStream.hpp>
 #include <libcli2/internal/History.hpp>
-#include <etl/string.h>
-#include <cstring>
 
 namespace cli2::internal
 {
@@ -28,8 +30,6 @@ namespace cli2::internal
     {
     public:
         using Line = etl::string<Configuration::MAX_LINE_LENGTH>;
-
-        LineEditor() = default;
 
         /**
          * @brief Callback invoked when TAB is pressed.
@@ -40,57 +40,53 @@ namespace cli2::internal
          */
         using Completer = bool(*)(void* ctx, etl::string_view prefix, etl::istring& out);
 
-        void setOutput   (OutputStream& out)  { out_  = &out;  }
-        void setHistory  (History&     hist)  { hist_ = &hist; }
-        void setCompleter(Completer fn, void* ctx)  { completeFn_ = fn; completeCtx_ = ctx; }
+        LineEditor() = default;
 
-        // ------------------------------------------------------------------ state queries
+        void reset();
+        void handleKey(const Key& key);
 
-        bool isComplete()   const  { return complete_; }
-        bool wasAborted()   const  { return aborted_;  }
-        const char* getLine() const  { return line_.c_str(); }
+        inline void setOutput(OutputStream& out) { this->out = &out; }
+        inline void setHistory(History& hist) { this->history = &hist; }
+        inline void setCompleter(Completer fn, void* ctx) { completeFunction = fn; completeContext = ctx; }
 
-        // ------------------------------------------------------------------ lifecycle
+        inline bool isComplete() const { return complete; }
+        inline bool wasAborted() const { return aborted;  }
+        inline const char* getLine() const { return line.c_str(); }
 
-        void reset() ;
+    protected:
+        void vtLeft(size_t n);
+        void vtRight(size_t n);
+        void vtEraseEol();
+        void repaintFromCursor();
+        void replaceDisplayedLine(const char* newText);
 
-        // ------------------------------------------------------------------ key handling
+        void insertChar(char c);
+        void doBackspace();
+        void doDelete();
+        void killToEnd();
+        void killLine();
+        void killWord();
 
-        void handleKey(const Key& key) ;
+        void moveCursorLeft();
+        void moveCursorRight();
+        void moveCursorHome();
+        void moveCursorEnd();
+
+        void onEnter();
+        void abortLine();
+        void historyOlder();
+        void historyNewer();
+        void doTab();
 
     private:
-        Line          line_;
-        size_t        cursor_   = 0;
-        bool          complete_ = false;
-        bool          aborted_  = false;
-        OutputStream* out_      = nullptr;
-        History*      hist_     = nullptr;
-        Completer     completeFn_  = nullptr;
-        void*         completeCtx_ = nullptr;
-
-        void vtLeft(size_t n) ;
-        void vtRight(size_t n) ;
-        void vtEraseEol() ;
-        void repaintFromCursor() ;
-        void replaceDisplayedLine(const char* newText) ;
-
-        void insertChar(char c) ;
-        void doBackspace() ;
-        void doDelete() ;
-        void killToEnd() ;
-        void killLine() ;
-        void killWord() ;
-
-        void moveCursorLeft() ;
-        void moveCursorRight() ;
-        void moveCursorHome() ;
-        void moveCursorEnd() ;
-
-        void onEnter() ;
-        void abortLine() ;
-        void historyOlder() ;
-        void historyNewer() ;
-        void doTab() ;
+        Line line;
+        size_t cursor = 0;
+        bool complete = false;
+        bool aborted = false;
+        OutputStream* out = nullptr;
+        History* history = nullptr;
+        Completer completeFunction = nullptr;
+        void* completeContext = nullptr;
     };
 
 } // namespace cli2::internal

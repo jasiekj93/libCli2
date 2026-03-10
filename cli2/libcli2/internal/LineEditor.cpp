@@ -1,253 +1,300 @@
-/**
- * @file LineEditor.cpp
- * @author Adrian Szczepanski
- * @date 09-03-2026
- */
+#include "LineEditor.hpp"
 
-#include <libcli2/internal/LineEditor.hpp>
+using namespace cli2::internal;
 
-namespace cli2::internal
+void LineEditor::reset() 
 {
-    void LineEditor::reset() 
+    line.clear();
+    cursor = 0;
+    complete = false;
+    aborted = false;
+
+    if (history) 
+        history->resetCursor();
+}
+
+void LineEditor::handleKey(const Key& key) 
+{
+    if (complete) 
+        return;
+
+    switch (key.code)
     {
-        line_.clear();
-        cursor_   = 0;
-        complete_ = false;
-        aborted_  = false;
-        if (hist_) hist_->resetCursor();
+    case KeyCode::PRINTABLE:   insertChar(key.ch);   break;
+    case KeyCode::ENTER:       onEnter();            break;
+    case KeyCode::TAB:         doTab();              break;
+    case KeyCode::BACKSPACE:   doBackspace();        break;
+    case KeyCode::DELETE_KEY:  doDelete();           break;
+    case KeyCode::ARROW_LEFT:  moveCursorLeft();     break;
+    case KeyCode::ARROW_RIGHT: moveCursorRight();    break;
+    case KeyCode::HOME:
+    case KeyCode::CTRL_A:      moveCursorHome();     break;
+    case KeyCode::END:
+    case KeyCode::CTRL_E:      moveCursorEnd();      break;
+    case KeyCode::ARROW_UP:    historyOlder();       break;
+    case KeyCode::ARROW_DOWN:  historyNewer();       break;
+    case KeyCode::CTRL_K:      killToEnd();          break;
+    case KeyCode::CTRL_U:      killLine();           break;
+    case KeyCode::CTRL_C:      abortLine();          break;
+    case KeyCode::CTRL_W:      killWord();           break;
+    default: break;
     }
+}
 
-    void LineEditor::handleKey(const Key& key) 
+// ------------------------------------------------------------------ VT100 helpers
+
+void LineEditor::vtLeft(size_t n) 
+{
+    if (n == 0 or not out) 
+        return;
+
+    out->write("\x1B["); 
+    out->writeUInt(n); 
+    out->putChar('D');
+}
+
+void LineEditor::vtRight(size_t n) 
+{
+    if (n == 0 or not out) 
+        return;
+
+    out->write("\x1B["); 
+    out->writeUInt(n); 
+    out->putChar('C');
+}
+
+void LineEditor::vtEraseEol() 
+{
+    if (out) 
+        out->write("\x1B[K");
+}
+
+void LineEditor::repaintFromCursor() 
+{
+    if (not out) 
+        return;
+
+    out->write(line.c_str() + cursor);
+    vtEraseEol();
+    size_t tail = line.size() - cursor;
+    vtLeft(tail);
+}
+
+void LineEditor::replaceDisplayedLine(const char* newText) 
+{
+    if (not out) 
+        return;
+
+    vtLeft(cursor);
+    vtEraseEol();
+    line = newText ? newText : "";
+    cursor = line.size();
+    out->write(line.c_str());
+}
+
+// ------------------------------------------------------------------ editing
+
+void LineEditor::insertChar(char c) 
+{
+    if (line.size() >= Configuration::MAX_LINE_LENGTH - 1) 
+        return;
+
+    if (not out) 
+        return;
+
+    if (cursor == line.size())
     {
-        if (complete_) return;
-
-        switch (key.code)
-        {
-        case KeyCode::PRINTABLE:   insertChar(key.ch);   break;
-        case KeyCode::ENTER:       onEnter();            break;
-        case KeyCode::TAB:         doTab();              break;
-        case KeyCode::BACKSPACE:   doBackspace();        break;
-        case KeyCode::DELETE_KEY:  doDelete();           break;
-        case KeyCode::ARROW_LEFT:  moveCursorLeft();     break;
-        case KeyCode::ARROW_RIGHT: moveCursorRight();    break;
-        case KeyCode::HOME:
-        case KeyCode::CTRL_A:      moveCursorHome();     break;
-        case KeyCode::END:
-        case KeyCode::CTRL_E:      moveCursorEnd();      break;
-        case KeyCode::ARROW_UP:    historyOlder();       break;
-        case KeyCode::ARROW_DOWN:  historyNewer();       break;
-        case KeyCode::CTRL_K:      killToEnd();          break;
-        case KeyCode::CTRL_U:      killLine();           break;
-        case KeyCode::CTRL_C:      abortLine();          break;
-        case KeyCode::CTRL_W:      killWord();           break;
-        default: break;
-        }
+        line += c;
+        ++cursor;
+        out->putChar(c);
     }
-
-    // ------------------------------------------------------------------ VT100 helpers
-
-    void LineEditor::vtLeft(size_t n) 
+    else
     {
-        if (n == 0 || !out_) return;
-        out_->write("\x1B["); out_->writeUInt(n); out_->putChar('D');
-    }
-
-    void LineEditor::vtRight(size_t n) 
-    {
-        if (n == 0 || !out_) return;
-        out_->write("\x1B["); out_->writeUInt(n); out_->putChar('C');
-    }
-
-    void LineEditor::vtEraseEol() 
-    {
-        if (out_) out_->write("\x1B[K");
-    }
-
-    void LineEditor::repaintFromCursor() 
-    {
-        if (!out_) return;
-        out_->write(line_.c_str() + cursor_);
+        line.insert(cursor, 1, c);
+        ++cursor;
+        out->write(line.c_str() + cursor - 1);
         vtEraseEol();
-        size_t tail = line_.size() - cursor_;
+        size_t tail = line.size() - cursor;
         vtLeft(tail);
     }
+}
 
-    void LineEditor::replaceDisplayedLine(const char* newText) 
-    {
-        if (!out_) return;
-        vtLeft(cursor_);
-        vtEraseEol();
-        line_ = newText ? newText : "";
-        cursor_ = line_.size();
-        out_->write(line_.c_str());
+void LineEditor::doBackspace() 
+{
+    if (cursor == 0) 
+        return;
+
+    line.erase(cursor - 1, 1);
+    --cursor;
+    vtLeft(1);
+    repaintFromCursor();
+}
+
+void LineEditor::doDelete() 
+{
+    if (cursor >= line.size()) 
+        return;
+
+    line.erase(cursor, 1);
+    repaintFromCursor();
+}
+
+void LineEditor::killToEnd() 
+{
+    if (cursor >= line.size()) 
+        return;
+    line.erase(cursor, line.size() - cursor);
+    vtEraseEol();
+}
+
+void LineEditor::killLine() 
+{
+    if (line.empty()) 
+        return;
+    vtLeft(cursor);
+    vtEraseEol();
+    line.clear();
+    cursor = 0;
+}
+
+void LineEditor::killWord() 
+{
+    if (cursor == 0) 
+        return;
+
+    size_t end = cursor;
+
+    while (cursor > 0 and line[cursor - 1] == ' ')  
+        --cursor;
+
+    while (cursor > 0 and line[cursor - 1] != ' ')  
+        --cursor;
+
+    size_t nDeleted = end - cursor;
+    line.erase(cursor, nDeleted);
+    vtLeft(nDeleted);
+    repaintFromCursor();
+}
+
+// ------------------------------------------------------------------ cursor movement
+
+void LineEditor::moveCursorLeft() 
+{
+    if (cursor == 0) 
+        return;
+
+    --cursor;
+    vtLeft(1);
+}
+
+void LineEditor::moveCursorRight() 
+{
+    if (cursor >= line.size()) 
+        return;
+
+    ++cursor;
+    vtRight(1);
+}
+
+void LineEditor::moveCursorHome() 
+{
+    if (cursor == 0) 
+        return;
+    vtLeft(cursor);
+    cursor = 0;
+}
+
+void LineEditor::moveCursorEnd() 
+{
+    size_t remaining = line.size() - cursor;
+
+    if (remaining == 0) 
+        return;
+
+    vtRight(remaining);
+    cursor = line.size();
+}
+
+void LineEditor::onEnter() 
+{
+    if (out) 
+        out->newline();
+
+    if (history) 
+        history->push(etl::string_view(line.c_str(), line.size()));
+
+    complete = true;
+}
+
+void LineEditor::abortLine() 
+{
+    if (out) 
+    { 
+        out->write("^C"); 
+        out->newline(); 
     }
 
-    // ------------------------------------------------------------------ editing
+    if (history) 
+        history->resetCursor();
 
-    void LineEditor::insertChar(char c) 
+    line.clear();
+    cursor   = 0;
+    aborted  = true;
+    complete = true;
+}
+
+void LineEditor::historyOlder() 
+{
+    if (not history) 
+    return;
+    const char* entry = history->older();
+    if (entry) replaceDisplayedLine(entry);
+}
+
+void LineEditor::historyNewer() 
+{
+    if (not history) 
+        return;
+
+    const char* entry = history->newer();
+    replaceDisplayedLine(entry ? entry : "");
+}
+
+void LineEditor::doTab() 
+{
+    if (not completeFunction or not out) 
+        return;
+
+    for (size_t i = 0; i < cursor; ++i)
     {
-        if (line_.size() >= Configuration::MAX_LINE_LENGTH - 1) return;
-        if (!out_) return;
-
-        if (cursor_ == line_.size())
-        {
-            line_ += c;
-            ++cursor_;
-            out_->putChar(c);
-        }
-        else
-        {
-            line_.insert(cursor_, 1, c);
-            ++cursor_;
-            out_->write(line_.c_str() + cursor_ - 1);
-            vtEraseEol();
-            size_t tail = line_.size() - cursor_;
-            vtLeft(tail);
-        }
+        if (line[i] == ' ') 
+            return;
     }
 
-    void LineEditor::doBackspace() 
-    {
-        if (cursor_ == 0) return;
-        line_.erase(cursor_ - 1, 1);
-        --cursor_;
-        vtLeft(1);
-        repaintFromCursor();
-    }
+    etl::string_view prefix(line.data(), cursor);
+    if (prefix.size() < 2) 
+        return;
 
-    void LineEditor::doDelete() 
-    {
-        if (cursor_ >= line_.size()) return;
-        line_.erase(cursor_, 1);
-        repaintFromCursor();
-    }
+    etl::string<Configuration::MAX_ARGUMENT_LENGTH> completed;
+    if (not completeFunction(completeContext, prefix, completed)) 
+        return;
 
-    void LineEditor::killToEnd() 
-    {
-        if (cursor_ >= line_.size()) return;
-        line_.erase(cursor_, line_.size() - cursor_);
-        vtEraseEol();
-    }
+    // Move terminal cursor back to start of the word
+    vtLeft(cursor);
 
-    void LineEditor::killLine() 
-    {
-        if (line_.empty()) return;
-        vtLeft(cursor_);
-        vtEraseEol();
-        line_.clear();
-        cursor_ = 0;
-    }
+    // Build new line: completed + ' ' + rest of original line after cursor
+    Line newLine;
+    newLine.append(completed.data(), completed.size());
+    newLine += ' ';
+    newLine.append(line.c_str() + cursor, line.size() - cursor);
+    line   = newLine;
+    cursor = completed.size() + 1; // place cursor after the appended space
 
-    void LineEditor::killWord() 
-    {
-        if (cursor_ == 0) return;
-        size_t end = cursor_;
-        while (cursor_ > 0 && line_[cursor_ - 1] == ' ')  --cursor_;
-        while (cursor_ > 0 && line_[cursor_ - 1] != ' ')  --cursor_;
-        size_t nDeleted = end - cursor_;
-        line_.erase(cursor_, nDeleted);
-        vtLeft(nDeleted);
-        repaintFromCursor();
-    }
+    // Repaint: write whole line from position 0, erase any leftover, step back to cursor
+    out->write(line.c_str());
+    vtEraseEol();
+    size_t tail = line.size() - cursor;
 
-    // ------------------------------------------------------------------ cursor movement
-
-    void LineEditor::moveCursorLeft() 
-    {
-        if (cursor_ == 0) return;
-        --cursor_;
-        vtLeft(1);
-    }
-
-    void LineEditor::moveCursorRight() 
-    {
-        if (cursor_ >= line_.size()) return;
-        ++cursor_;
-        vtRight(1);
-    }
-
-    void LineEditor::moveCursorHome() 
-    {
-        if (cursor_ == 0) return;
-        vtLeft(cursor_);
-        cursor_ = 0;
-    }
-
-    void LineEditor::moveCursorEnd() 
-    {
-        size_t remaining = line_.size() - cursor_;
-        if (remaining == 0) return;
-        vtRight(remaining);
-        cursor_ = line_.size();
-    }
-
-    // ------------------------------------------------------------------ lifecycle
-
-    void LineEditor::onEnter() 
-    {
-        if (out_) out_->newline();
-        if (hist_) hist_->push(etl::string_view(line_.c_str(), line_.size()));
-        complete_ = true;
-    }
-
-    void LineEditor::abortLine() 
-    {
-        if (out_) { out_->write("^C"); out_->newline(); }
-        if (hist_) hist_->resetCursor();
-        line_.clear();
-        cursor_   = 0;
-        aborted_  = true;
-        complete_ = true;
-    }
-
-    // ------------------------------------------------------------------ history
-
-    void LineEditor::historyOlder() 
-    {
-        if (!hist_) return;
-        const char* entry = hist_->older();
-        if (entry) replaceDisplayedLine(entry);
-    }
-
-    void LineEditor::historyNewer() 
-    {
-        if (!hist_) return;
-        const char* entry = hist_->newer();
-        replaceDisplayedLine(entry ? entry : "");
-    }
-
-    // ------------------------------------------------------------------ tab completion
-
-    void LineEditor::doTab() 
-    {
-        if (!completeFn_ || !out_) return;
-
-        // Only complete the first token — bail if there is any space before the cursor
-        for (size_t i = 0; i < cursor_; ++i)
-            if (line_[i] == ' ') return;
-
-        etl::string_view prefix(line_.data(), cursor_);
-        if (prefix.size() < 2) return;
-
-        etl::string<Configuration::MAX_ARGUMENT_LENGTH> completed;
-        if (!completeFn_(completeCtx_, prefix, completed)) return;
-
-        // Move terminal cursor back to start of the word
-        vtLeft(cursor_);
-
-        // Build new line: completed + ' ' + rest of original line after cursor
-        Line newLine;
-        newLine.append(completed.data(), completed.size());
-        newLine += ' ';
-        newLine.append(line_.c_str() + cursor_, line_.size() - cursor_);
-        line_   = newLine;
-        cursor_ = completed.size() + 1; // place cursor after the appended space
-
-        // Repaint: write whole line from position 0, erase any leftover, step back to cursor
-        out_->write(line_.c_str());
-        vtEraseEol();
-        size_t tail = line_.size() - cursor_;
-        if (tail > 0) vtLeft(tail);
-    }
-
-} // namespace cli2::internal
+    if (tail > 0) 
+        vtLeft(tail);
+}
