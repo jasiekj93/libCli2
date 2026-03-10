@@ -1,124 +1,146 @@
-/**
- * @file PathUtils.cpp
- * @author Adrian Szczepanski
- * @date 09-03-2026
- */
+#include "PathUtils.hpp"
 
-#include <libcli2/internal/PathUtils.hpp>
 #include <cstring>
 #include <algorithm>
 
-namespace cli2::internal
+using namespace cli2::internal;
+
+static size_t stringViewCopy(char* destination, etl::string_view string, size_t maxLength) 
 {
-    static size_t svCopy(char* dst, etl::string_view sv, size_t maxLen) 
+    size_t length = etl::min(string.size(), maxLength);
+
+    ::memcpy(destination, string.data(), length);
+    destination[length] = '\0';
+    return length;
+}
+
+void PathUtils::resolve(etl::string_view cwd,
+                    etl::string_view input,
+                    char* result,
+                    size_t maxLength) 
+{
+    if (not result or maxLength == 0) 
+        return;
+
+    if (not input.empty() and input[0] == '/')
     {
-        size_t n = etl::min(sv.size(), maxLen);
-        ::memcpy(dst, sv.data(), n);
-        dst[n] = '\0';
-        return n;
+        // Absolute path – just normalise
+        stringViewCopy(result, input, maxLength - 1);
+    }
+    else
+    {
+        // Relative – append to cwd
+        size_t cwdLength = stringViewCopy(result, cwd, maxLength - 1);
+
+        if (cwdLength > 0 and 
+            result[cwdLength - 1] != '/' and 
+            cwdLength < maxLength - 2)
+        {
+            result[cwdLength++] = '/';
+            result[cwdLength]   = '\0';
+        }
+
+        size_t remaining = maxLength - 1 - cwdLength;
+        size_t length = etl::min(input.size(), remaining);
+        ::memcpy(result + cwdLength, input.data(), length);
+        result[cwdLength + length] = '\0';
     }
 
-    void PathUtils::resolve(etl::string_view cwd,
-                            etl::string_view input,
-                            char*            result,
-                            size_t           maxLen) 
-    {
-        if (!result || maxLen == 0) return;
+    normalise(result);
+}
 
-        if (!input.empty() && input[0] == '/')
+void PathUtils::normalise(char* path) 
+{
+    if (not path) 
+        return;
+
+    const bool absolute = (path[0] == '/');
+
+    static char pathBuffer[Configuration::MAX_PATH_LENGTH];
+    ::strncpy(pathBuffer, path, sizeof(pathBuffer) - 1);
+    pathBuffer[sizeof(pathBuffer) - 1] = '\0';
+
+    const char* segments[Configuration::MAX_PATH_LENGTH / 2];
+    uint8_t segmentCount = 0;
+
+    char* token = pathBuffer;
+    while (*token)
+    {
+        while (*token == '/') 
+            ++token;
+
+        if (not *token) 
+            break;
+
+        char* end = token;
+
+        while (*end and *end != '/') 
+            ++end;
+
+        const bool atEnd = (*end == '\0');
+        *end = '\0';
+
+        if (::strcmp(token, ".") == 0)
         {
-            // Absolute path – just normalise
-            svCopy(result, input, maxLen - 1);
+            // skip
+        }
+        else if (::strcmp(token, "..") == 0)
+        {
+            if (segmentCount > 0) --segmentCount;
         }
         else
         {
-            // Relative – append to cwd
-            size_t cwdLen = svCopy(result, cwd, maxLen - 1);
-
-            if (cwdLen > 0 && result[cwdLen - 1] != '/' && cwdLen < maxLen - 2)
-            {
-                result[cwdLen++] = '/';
-                result[cwdLen]   = '\0';
-            }
-
-            size_t rem = maxLen - 1 - cwdLen;
-            size_t n   = etl::min(input.size(), rem);
-            ::memcpy(result + cwdLen, input.data(), n);
-            result[cwdLen + n] = '\0';
+            segments[segmentCount++] = token;
         }
 
-        normalise(result);
+        token = atEnd ? end : end + 1;
     }
 
-    void PathUtils::normalise(char* path) 
+    size_t position = 0;
+
+    if (absolute) 
+        path[position++] = '/';
+
+    for (uint8_t i = 0; i < segmentCount; ++i)
     {
-        if (!path) return;
+        if (i > 0) 
+            path[position++] = '/';
 
-        const bool absolute = (path[0] == '/');
-
-        static char tmp[Configuration::MAX_PATH_LENGTH];
-        ::strncpy(tmp, path, sizeof(tmp) - 1);
-        tmp[sizeof(tmp) - 1] = '\0';
-
-        const char* segs[Configuration::MAX_PATH_LENGTH / 2];
-        uint8_t nSeg = 0;
-
-        char* tok = tmp;
-        while (*tok)
-        {
-            while (*tok == '/') ++tok;
-            if (!*tok) break;
-            char* end = tok;
-            while (*end && *end != '/') ++end;
-            const bool atEnd = (*end == '\0');
-            *end = '\0';
-
-            if (::strcmp(tok, ".") == 0)
-            {
-                // skip
-            }
-            else if (::strcmp(tok, "..") == 0)
-            {
-                if (nSeg > 0) --nSeg;
-            }
-            else
-            {
-                segs[nSeg++] = tok;
-            }
-            tok = atEnd ? end : end + 1;
-        }
-
-        size_t pos = 0;
-        if (absolute) path[pos++] = '/';
-        for (uint8_t i = 0; i < nSeg; ++i)
-        {
-            if (i > 0) path[pos++] = '/';
-            size_t len = ::strlen(segs[i]);
-            ::memcpy(path + pos, segs[i], len);
-            pos += len;
-        }
-        if (pos == 0) path[pos++] = '/';
-        path[pos] = '\0';
+        size_t len = ::strlen(segments[i]);
+        ::memcpy(path + position, segments[i], len);
+        position += len;
     }
 
-    void PathUtils::resolve(etl::string_view cwd,
-                             etl::string_view input,
-                             etl::istring&    result) 
+    if (position == 0) 
+        path[position++] = '/';
+
+    path[position] = '\0';
+}
+
+void PathUtils::resolve(etl::string_view cwd,
+                    etl::string_view input,
+                    etl::istring& result) 
+{
+    char buffer[Configuration::MAX_PATH_LENGTH];
+    resolve(cwd, input, buffer, sizeof(buffer));
+    result.assign(buffer, ::strlen(buffer));
+}
+
+etl::string_view PathUtils::basename(etl::string_view path) 
+{
+    if (path.empty()) 
+        return "";
+
+    size_t lastSlash = etl::string_view::npos;
+
+    for (size_t i = 0; i < path.size(); ++i)
     {
-        char tmp[Configuration::MAX_PATH_LENGTH];
-        resolve(cwd, input, tmp, sizeof(tmp));
-        result.assign(tmp, ::strlen(tmp));
+        if (path[i] == '/') 
+            lastSlash = i;
     }
 
-    etl::string_view PathUtils::basename(etl::string_view path) 
-    {
-        if (path.empty()) return "";
-        size_t lastSlash = etl::string_view::npos;
-        for (size_t i = 0; i < path.size(); ++i)
-            if (path[i] == '/') lastSlash = i;
+    if (lastSlash == etl::string_view::npos) 
+        return path;
 
-        if (lastSlash == etl::string_view::npos) return path;
-        return path.substr(lastSlash + 1);
-    }
-
-} // namespace cli2::internal
+    return path.substr(lastSlash + 1);
+}
