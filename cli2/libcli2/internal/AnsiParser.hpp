@@ -11,39 +11,49 @@
  * hasKey() returns true and getKey() retrieves it.
  */
 
-#include <libcli2/Keys.hpp>
 #include <etl/queue.h>
+
+#include <libcli2/Keys.hpp>
 
 namespace cli2::internal
 {
     class AnsiParser
     {
     public:
+        static constexpr size_t MAX_PENDING_KEYS = 4;
+        static constexpr size_t CSI_BUFFER_SIZE = 8;
+
         /** Reset state machine. */
-        void reset() ;
+        void reset();
 
         /** Feed one raw byte from the UART. */
-        void feed(char c) ;
+        void feed(char c);
 
-        bool hasKey() const  { return !pending_.empty(); }
+        inline bool hasKey() const { return not pending.empty(); }
 
         /** Consume and return the oldest pending key. */
-        Key getKey() ;
+        Key getKey();
 
     private:
-        enum class State : uint8_t { NORMAL, ESCAPE, CSI, SS3 };
+        enum class State : uint8_t 
+        { 
+            NORMAL, 
+            ESCAPE, 
+            CSI, 
+            SS3 
+        };
 
-        State   state_   = State::NORMAL;
-        char    csiBuf_[8]{};
-        uint8_t csiLen_  = 0;
+        State state = State::NORMAL;
+        char csiBuffer[CSI_BUFFER_SIZE]{};
+        uint8_t csiLength = 0;
 
-        etl::queue<Key, 4> pending_;
+        etl::queue<Key, MAX_PENDING_KEYS> pending;
 
-        void emit(KeyCode code, char ch = '\0') ;
-        void handleNormal(char c) ;
-        void handleEscape(char c) ;
-        void handleCsi(char c) ;
-        void handleSs3(char c) ;
+        void emit(KeyCode code, char ch = '\0');
+        void handleNormal(char c);
+        void handleEscape(char c);
+        void handleCsi(char c);
+        void handleSs3(char c);
     };
 
 } // namespace cli2::internal

@@ -10,13 +10,13 @@ namespace cli2::internal
 {
     void AnsiParser::reset() 
     {
-        state_  = State::NORMAL;
-        csiLen_ = 0;
+        state  = State::NORMAL;
+        csiLength = 0;
     }
 
     void AnsiParser::feed(char c) 
     {
-        switch (state_)
+        switch (state)
         {
         case State::NORMAL: handleNormal(c); break;
         case State::ESCAPE: handleEscape(c); break;
@@ -27,25 +27,44 @@ namespace cli2::internal
 
     Key AnsiParser::getKey() 
     {
-        Key k = pending_.front();
-        pending_.pop();
-        return k;
+        Key key = pending.front();
+        pending.pop();
+        return key;
     }
 
     void AnsiParser::emit(KeyCode code, char ch) 
     {
-        if (!pending_.full())
-            pending_.push({code, ch});
+        if (not pending.full())
+            pending.push({code, ch});
     }
 
     void AnsiParser::handleNormal(char c) 
     {
-        if (c == '\x1B')           { state_ = State::ESCAPE; return; }
-        if (c == '\r' || c == '\n'){ emit(KeyCode::ENTER);     return; }
-        if (c == '\t')             { emit(KeyCode::TAB);       return; }
-        if (c == 0x7F || c == '\b'){ emit(KeyCode::BACKSPACE); return; }
+        if (c == '\x1B')           
+        { 
+            state = State::ESCAPE; 
+            return; 
+        }
 
-        if (c >= 1 && c <= 26)
+        if (c == '\r' or c == '\n')
+        { 
+            emit(KeyCode::ENTER);     
+            return; 
+        }
+
+        if (c == '\t')             
+        { 
+            emit(KeyCode::TAB);       
+            return; 
+        }
+
+        if (c == 0x7F or c == '\b')
+        { 
+            emit(KeyCode::BACKSPACE); 
+            return; 
+        }
+
+        if (c >= 1 and c <= 26)
         {
             switch (c)
             {
@@ -69,24 +88,30 @@ namespace cli2::internal
     {
         if (c == '[')
         {
-            state_  = State::CSI;
-            csiLen_ = 0;
+            state  = State::CSI;
+            csiLength = 0;
             return;
         }
+
         if (c == 'O')
         {
-            state_ = State::SS3;
+            state = State::SS3;
             return;
         }
-        state_ = State::NORMAL;
+
+        state = State::NORMAL;
         emit(KeyCode::ESCAPE);
-        if (c != '\x1B') handleNormal(c);
-        else             state_ = State::ESCAPE;
+
+        if (c != '\x1B') 
+            handleNormal(c);
+        else             
+            state = State::ESCAPE;
     }
 
     void AnsiParser::handleSs3(char c) 
     {
-        state_ = State::NORMAL;
+        state = State::NORMAL;
+
         switch (c)
         {
         case 'A': emit(KeyCode::ARROW_UP);    return;
@@ -101,16 +126,16 @@ namespace cli2::internal
 
     void AnsiParser::handleCsi(char c) 
     {
-        if (c >= 0x20 && c <= 0x3F)
+        if (c >= 0x20 and c <= 0x3F)
         {
-            if (csiLen_ < sizeof(csiBuf_) - 1)
-                csiBuf_[csiLen_++] = c;
+            if (csiLength < sizeof(csiBuffer) - 1)
+                csiBuffer[csiLength++] = c;
             return;
         }
 
-        state_ = State::NORMAL;
+        state = State::NORMAL;
 
-        if (csiLen_ == 0)
+        if (csiLength == 0)
         {
             switch (c)
             {
@@ -124,14 +149,16 @@ namespace cli2::internal
             }
         }
 
-        if (c == '~' && csiLen_ > 0)
+        if (c == '~' and csiLength > 0)
         {
             uint16_t n = 0;
-            for (uint8_t i = 0; i < csiLen_; ++i)
+
+            for (uint8_t i = 0; i < csiLength; ++i)
             {
-                if (csiBuf_[i] >= '0' && csiBuf_[i] <= '9')
-                    n = static_cast<uint16_t>(n * 10 + (csiBuf_[i] - '0'));
+                if (csiBuffer[i] >= '0' and csiBuffer[i] <= '9')
+                    n = static_cast<uint16_t>(n * 10 + (csiBuffer[i] - '0'));
             }
+
             switch (n)
             {
             case 1: emit(KeyCode::HOME);       return;
