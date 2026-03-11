@@ -61,6 +61,24 @@ namespace cli2
 
         /** Show the prompt again (call from a raw-mode program on exit). */
         virtual void reprompt() = 0;
+
+        /**
+         * @brief Print a log message from any task or interrupt context.
+         *
+         * Temporarily erases the prompt line, writes @p message followed by a
+         * newline, and then reprints the prompt together with any partial input
+         * the user has already typed — exactly as Linux does with kernel log
+         * messages that arrive while a shell prompt is active.
+         *
+         * This method is safe to call at any time (e.g. from a background
+         * FreeRTOS task) as long as the underlying OutputStream is
+         * thread/ISR safe.  If the terminal is currently in raw-key mode
+         * (e.g. inside "ed" or "hexed"), the message is printed on a
+         * separate line without disturbing the editor screen.
+         *
+         * @param message  The log line to display (no trailing newline needed).
+         */
+        virtual void printLog(etl::string_view message) = 0;
     };
 
 } // namespace cli2

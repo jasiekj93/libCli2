@@ -13,6 +13,20 @@ void LineEditor::reset()
         history->resetCursor();
 }
 
+void LineEditor::reprintCurrentLine()
+{
+    if (not out) 
+        return;
+
+    // Write the whole current line from the start
+    out->write(line.c_str());
+
+    // Move cursor back so the visual cursor matches the internal one
+    size_t tail = line.size() - cursor;
+    if (tail > 0)
+        vtLeft(tail);
+}
+
 void LineEditor::handleKey(const Key& key) 
 {
     if (complete) 

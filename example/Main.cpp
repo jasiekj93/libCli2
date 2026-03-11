@@ -66,27 +66,37 @@ int main(int argc, char* argv[])
     // ----- programs -----------------------------------------------------
     cli2::programs::Cat cat;
     cli2::programs::Ed ed(terminal.get());
+    cli2::programs::Format format;
     cli2::programs::Hexdump hexdump;
+    cli2::programs::Hexed hexed(terminal.get());
     cli2::programs::Ls ls;
     cli2::programs::Man man(terminal.get());
     cli2::programs::Mkdir mkdir;
+    cli2::programs::Mount mount;
+    cli2::programs::Nl nl;
     cli2::programs::Pwd pwd;
     cli2::programs::Rm rm;
     cli2::programs::Rmdir rmdir;
     cli2::programs::Touch touch;
     cli2::programs::Tree tree;
+    cli2::programs::Wc wc;
 
     terminal->addProgram(cat);
     terminal->addProgram(ed);
+    terminal->addProgram(format);
     terminal->addProgram(hexdump);
+    terminal->addProgram(hexed);
     terminal->addProgram(ls);
     terminal->addProgram(man);
     terminal->addProgram(mkdir);
+    terminal->addProgram(mount);
+    terminal->addProgram(nl);
     terminal->addProgram(pwd);
     terminal->addProgram(rm);
     terminal->addProgram(rmdir);
     terminal->addProgram(touch);
     terminal->addProgram(tree);
+    terminal->addProgram(wc);
 
     // ----- start (prints first prompt) ----------------------------------
     terminal->start();

@@ -19,3 +19,8 @@
 #include <libcli2/programs/Ed.hpp>
 #include <libcli2/programs/Touch.hpp>
 #include <libcli2/programs/Hexdump.hpp>
+#include <libcli2/programs/Hexed.hpp>
+#include <libcli2/programs/Mount.hpp>
+#include <libcli2/programs/Nl.hpp>
+#include <libcli2/programs/Wc.hpp>
+#include <libcli2/programs/Format.hpp>

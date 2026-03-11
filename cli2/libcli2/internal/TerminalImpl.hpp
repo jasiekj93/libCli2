@@ -103,6 +103,8 @@ namespace cli2::internal
             showPrompt();
         }
 
+        void printLog(etl::string_view message) override;
+
     protected:
         void showPrompt();
         void executeLine(const char* line);

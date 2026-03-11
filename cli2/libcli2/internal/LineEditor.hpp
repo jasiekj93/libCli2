@@ -53,6 +53,14 @@ namespace cli2::internal
         inline bool wasAborted() const { return aborted;  }
         inline const char* getLine() const { return line.c_str(); }
 
+        /**
+         * @brief Reprint the current (incomplete) input and reposition the
+         *        terminal cursor to match the internal cursor.  Used by
+         *        Terminal::printLog() to restore the editing line after
+         *        writing a log message.
+         */
+        void reprintCurrentLine();
+
     protected:
         void vtLeft(size_t n);
         void vtRight(size_t n);

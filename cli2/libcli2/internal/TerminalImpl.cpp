@@ -85,6 +85,34 @@ void TerminalImpl::showPrompt()
     out.write(etl::string_view(prompt.c_str(), prompt.size()));
 }
 
+// ------------------------------------------------------------------ printLog
+
+void TerminalImpl::printLog(etl::string_view message)
+{
+    if (rawKeyFunction)
+    {
+        // Terminal is in raw-key mode (e.g. inside ed/hexed).
+        // Just print the message on a new line without disturbing the editor.
+        out.write("\r\n");
+        out.write(message);
+        out.write("\r\n");
+        return;
+    }
+
+    // 1. Erase the current prompt + partial-input line.
+    out.write("\r\x1b[K");
+
+    // 2. Print the log message.
+    out.write(message);
+    out.write("\r\n");
+
+    // 3. Restore the prompt.
+    showPrompt();
+
+    // 4. Restore whatever the user had already typed.
+    lineEditor.reprintCurrentLine();
+}
+
 // ------------------------------------------------------------------ line execution
 
 void TerminalImpl::executeLine(const char* line) 
