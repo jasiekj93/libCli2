@@ -118,7 +118,10 @@ void Ls::printSize(OutputStream& out, size_t sz)
     else 
     {
         while (v) 
-            buf[len++] = static_cast<char>('0' + v % 10); v /= 10; 
+        {
+            buf[len++] = static_cast<char>('0' + v % 10); 
+            v /= 10; 
+        }
     }
 
     for (uint8_t i = len; i < 8; ++i) 
