@@ -30,7 +30,7 @@ namespace cli2::programs
 
         etl::string_view target = args[1];
 
-        for (Program* prog : terminal_->programs())
+        for (Program* prog : terminal_->getPrograms())
         {
             if (prog && prog->getName() == target)
             {

@@ -9,7 +9,7 @@
         "type": "cppdbg",
         "request": "launch",
         "program": "${workspaceFolder}/bin/Pc32/debug/example.elf",
-        "args": ["/dev/ttyUSB3"],
+        "args": ["/dev/ttyUSB1"],
         "stopAtEntry": false,
         "cwd": "${fileDirname}",
         "environment": [],

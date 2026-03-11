@@ -1,302 +1,329 @@
-/**
- * @file TerminalImpl.cpp
- * @author Adrian Szczepanski
- * @date 09-03-2026
- */
+#include "TerminalImpl.hpp"
 
-#include <libcli2/internal/TerminalImpl.hpp>
-#include <cstring>
+using namespace cli2;
+using namespace cli2::internal;
 
-namespace cli2::internal
+TerminalImpl::TerminalImpl(OutputStream& out) 
+    : out(out)
+    , err(out)
 {
-    // ------------------------------------------------------------------ construction
+    cwd = "/";
+    lineEditor.setOutput(out);
+    lineEditor.setHistory(history);
+    lineEditor.setCompleter(&TerminalImpl::doComplete, this);
+}
 
-    TerminalImpl::TerminalImpl(OutputStream& out) 
-        : out_(out), err_(out)
+TerminalImpl::TerminalImpl(OutputStream& out, OutputStream& err) 
+    : out(out), err(err)
+{
+    cwd = "/";
+    lineEditor.setOutput(out);
+    lineEditor.setHistory(history);
+    lineEditor.setCompleter(&TerminalImpl::doComplete, this);
+}
+
+// ------------------------------------------------------------------ configuration
+
+void TerminalImpl::setFilesystem(cli2::filesystem::System& fs) 
+{
+    this->fs = &fs;
+}
+
+bool TerminalImpl::addProgram(Program& prog) 
+{
+    if (programs.full()) 
+        return false;
+
+    programs.push_back(&prog);
+    return true;
+}
+
+// ------------------------------------------------------------------ Terminal interface
+
+void TerminalImpl::processChar(char c) 
+{
+    ansiParser.feed(c);
+
+    while (ansiParser.hasKey())
     {
-        cwd_ = "/";
-        lineEditor_.setOutput(out_);
-        lineEditor_.setHistory(history_);
-        lineEditor_.setCompleter(&TerminalImpl::doComplete, this);
+        Key key = ansiParser.getKey();
+
+        if (rawKeyFunction)
+        {
+            rawKeyFunction(rawKeyContext, key);
+            continue;
+        }
+
+        lineEditor.handleKey(key);
+
+        if (lineEditor.isComplete())
+        {
+            if (not lineEditor.wasAborted())
+                executeLine(lineEditor.getLine());
+
+            lineEditor.reset();
+            if (not rawKeyFunction)   // program may have activated raw mode during execution
+                showPrompt();
+        }
+    }
+}
+
+void TerminalImpl::setPrompt(etl::string_view p) 
+{
+    prompt = p;
+}
+
+void TerminalImpl::start() 
+{
+    showPrompt();
+}
+
+// ------------------------------------------------------------------ prompt
+
+void TerminalImpl::showPrompt() 
+{
+    out.write(etl::string_view(prompt.c_str(), prompt.size()));
+}
+
+// ------------------------------------------------------------------ line execution
+
+void TerminalImpl::executeLine(const char* line) 
+{
+    if (not line or *line == '\0') 
+        return;
+
+    while (*line == ' ' or *line == '\t') 
+        ++line;
+
+    if (*line == '\0') 
+        return;
+
+    // ---- Built-in: cd ----
+    if (::strncmp(line, "cd", 2) == 0 and
+        (line[2] == ' ' or line[2] == '\t' or line[2] == '\0'))
+    {
+        const char* arg = line + 2;
+        while (*arg == ' ' or *arg == '\t') 
+            ++arg;
+
+        doBuiltinCd(*arg ? arg : "/");
+        return;
     }
 
-    TerminalImpl::TerminalImpl(OutputStream& out, OutputStream& err) 
-        : out_(out), err_(err)
+    // ---- Built-in: exit / quit ----
+    if (::strcmp(line, "exit") == 0 or ::strcmp(line, "quit") == 0)
     {
-        cwd_ = "/";
-        lineEditor_.setOutput(out_);
-        lineEditor_.setHistory(history_);
-        lineEditor_.setCompleter(&TerminalImpl::doComplete, this);
+        out.write("Goodbye.\r\n");
+        return;
     }
 
-    // ------------------------------------------------------------------ configuration
+    Pipeline pipeline = CommandParser::parse(line);
 
-    void TerminalImpl::setFilesystem(cli2::filesystem::System& fs) 
+    if (not pipeline.empty()) 
+        executePipeline(pipeline); 
+}
+
+// ------------------------------------------------------------------ pipeline execution
+
+void TerminalImpl::executePipeline(Pipeline& pipeline) 
+{
+    const auto n = pipeline.stages.size();
+
+    for (auto& pipeBuffer : pipes)  
+        pipeBuffer.reset();
+
+    filesystem::File* redirectFile = nullptr;
+    OutputFileStream* redirectStream = nullptr;
+
+    alignas(OutputFileStream) char ofsStorage[sizeof(OutputFileStream)];
+
+    if (pipeline.redirect.active() and fs)
     {
-        fs_ = &fs;
+        using Flags = filesystem::File::Flags;
+        unsigned flags = Flags::WRITE_ONLY | Flags::CREATE;
+
+        if (pipeline.redirect.mode == Redirect::Mode::APPEND)
+            flags |= Flags::APPEND;
+        else
+            flags |= Flags::TRUNCATE;
+
+        Path resolvedPath;
+        PathUtils::resolve(cwd, pipeline.redirect.path.c_str(), resolvedPath);
+
+        redirectFile = fs->createFileHandle(resolvedPath);
+
+        if (redirectFile and redirectFile->open(flags))
+        {
+            redirectStream = new (ofsStorage) OutputFileStream(*redirectFile);
+        }
+        else
+        {
+            err.write("Error: cannot open '");
+            err.write(resolvedPath);
+            err.write("' for writing\r\n");
+            return;
+        }
     }
 
-    bool TerminalImpl::addProgram(Program& prog) 
+    for (size_t i = 0; i < n; ++i)
     {
-        if (programs_.full()) return false;
-        programs_.push_back(&prog);
+        auto& stage = pipeline.stages[i];
+        const bool isLast = (i == n - 1);
+
+        InputStream* stageIn = (i == 0) ? 
+                        nullptr :
+                        static_cast<InputStream*>(&pipes[i - 1]);
+
+        OutputStream* stageOut = nullptr;
+        if (isLast)
+        {
+            stageOut = redirectStream ? 
+                        static_cast<OutputStream*>(redirectStream) :
+                        &out;
+        }
+        else
+            stageOut = &pipes[i];
+
+        runStage(stage, stageIn, *stageOut);
+    }
+
+    if (redirectFile)
+    {
+        redirectFile->sync();
+        redirectFile->close();
+
+        if (redirectStream)
+            redirectStream->~OutputFileStream();
+    }
+}
+
+void TerminalImpl::runStage(Stage&        stage,
+                            InputStream*  stageIn,
+                            OutputStream& stageOut) 
+{
+    Program* program = findProgram(stage.name());
+    if (not program)
+    {
+        err.write(stage.name());
+        err.write(": command not found\r\n");
+        return;
+    }
+
+    etl::optional<etl::reference_wrapper<InputStream>> optIn;
+    if (stageIn) 
+        optIn = etl::reference_wrapper<InputStream>(*stageIn);
+
+    etl::optional<etl::reference_wrapper<filesystem::System>> optFs;
+    if (fs) 
+        optFs = etl::reference_wrapper<filesystem::System>(*fs);
+
+    ProgramContext ctx{optIn, stageOut, err, optFs, cwd};
+    program->run(stage.args, ctx);
+}
+
+// ------------------------------------------------------------------ program lookup
+
+Program* TerminalImpl::findProgram(const char* name) const 
+{
+    for (auto* program : programs)
+    {
+        if (program->getName() == etl::string_view(name))
+            return program;
+    }
+
+    return nullptr;
+}
+
+// ------------------------------------------------------------------ built-in cd
+
+void TerminalImpl::doBuiltinCd(etl::string_view path) 
+{
+    Path resolved;
+    PathUtils::resolve(cwd, path, resolved);
+
+    if (fs)
+    {
+        auto info = fs->getInfo(resolved);
+        if (not info.has_value())
+        {
+            err.write("cd: ");
+            err.write(resolved);
+            err.write(": No such file or directory\r\n");
+            return;
+        }
+        if (info->type != filesystem::Info::Type::DIRECTORY)
+        {
+            err.write("cd: ");
+            err.write(resolved);
+            err.write(": Not a directory\r\n");
+            return;
+        }
+    }
+
+    cwd = resolved;
+}
+
+// ------------------------------------------------------------------ tab completion
+
+bool TerminalImpl::doComplete(void* ctx,
+                                etl::string_view prefix,
+                                etl::istring& out) 
+{
+    auto& self = *static_cast<TerminalImpl*>(ctx);
+
+    // Candidates: registered programs + built-in commands
+    static constexpr etl::string_view builtins[] = { "cd", "exit", "quit" };
+
+    // Collect all names that start with prefix
+    // Use a temporary small fixed array to avoid heap
+    static constexpr size_t MAX_CAND = Configuration::MAX_PROGRAMS + 3;
+    etl::string_view candidates[MAX_CAND];
+    size_t count = 0;
+
+    auto tryAdd = [&](etl::string_view name)
+    {
+        if (count >= MAX_CAND) 
+            return;
+
+        if (name.size() >= prefix.size() and
+            etl::string_view(name.data(), prefix.size()) == prefix)
+            candidates[count++] = name;
+    };
+
+    for (const auto& builtIn : builtins) 
+        tryAdd(builtIn);
+
+    for (const auto* program : self.programs)
+    {
+        if (program) 
+            tryAdd(program->getName());
+    }
+
+    if (count == 0) 
+        return false;
+
+    if (count == 1)
+    {
+        // Unique match — return the full name
+        out.assign(candidates[0].data(), candidates[0].size());
         return true;
     }
 
-    // ------------------------------------------------------------------ Terminal interface
+    // Multiple matches — find the longest common prefix
+    etl::string_view first = candidates[0];
+    size_t commonLength = first.size();
 
-    void TerminalImpl::processChar(char c) 
+    for (size_t i = 1; i < count; ++i)
     {
-        ansiParser_.feed(c);
-        while (ansiParser_.hasKey())
-        {
-            Key key = ansiParser_.getKey();
-            if (rawKeyFn_)
-            {
-                rawKeyFn_(rawKeyCtx_, key);
-                continue;
-            }
-            lineEditor_.handleKey(key);
-            if (lineEditor_.isComplete())
-            {
-                if (!lineEditor_.wasAborted())
-                    executeLine(lineEditor_.getLine());
-                lineEditor_.reset();
-                if (!rawKeyFn_)   // program may have activated raw mode during execution
-                    showPrompt();
-            }
-        }
+        size_t lim = etl::min(commonLength, candidates[i].size());
+        size_t prefixSize = prefix.size();
+        while (prefixSize < lim && first[prefixSize] == candidates[i][prefixSize]) ++prefixSize;
+        commonLength = prefixSize;
     }
 
-    void TerminalImpl::setPrompt(etl::string_view p) 
-    {
-        prompt_ = p;
-    }
+    if (commonLength <= prefix.size()) 
+        return false; // nothing to add
 
-    void TerminalImpl::start() 
-    {
-        showPrompt();
-    }
-
-    // ------------------------------------------------------------------ prompt
-
-    void TerminalImpl::showPrompt() 
-    {
-        out_.write(etl::string_view(prompt_.c_str(), prompt_.size()));
-    }
-
-    // ------------------------------------------------------------------ line execution
-
-    void TerminalImpl::executeLine(const char* line) 
-    {
-        if (!line || *line == '\0') return;
-
-        while (*line == ' ' || *line == '\t') ++line;
-        if (*line == '\0') return;
-
-        // ---- Built-in: cd ----
-        if (::strncmp(line, "cd", 2) == 0 &&
-            (line[2] == ' ' || line[2] == '\t' || line[2] == '\0'))
-        {
-            const char* arg = line + 2;
-            while (*arg == ' ' || *arg == '\t') ++arg;
-            doBuiltinCd(*arg ? arg : "/");
-            return;
-        }
-
-        // ---- Built-in: exit / quit ----
-        if (::strcmp(line, "exit") == 0 || ::strcmp(line, "quit") == 0)
-        {
-            out_.write("Goodbye.\r\n");
-            return;
-        }
-
-        Pipeline pl = CommandParser::parse(line);
-        if (pl.empty()) return;
-        executePipeline(pl);
-    }
-
-    // ------------------------------------------------------------------ pipeline execution
-
-    void TerminalImpl::executePipeline(Pipeline& pl) 
-    {
-        const size_t n = pl.stages.size();
-
-        for (auto& pb : pipes_) pb.reset();
-
-        cli2::filesystem::File* redirectFile = nullptr;
-        OutputFileStream* redirectStream        = nullptr;
-
-        alignas(OutputFileStream) char ofsStorage[sizeof(OutputFileStream)];
-
-        if (pl.redirect.active() && fs_)
-        {
-            using Flags = cli2::filesystem::File::Flags;
-            unsigned flags = Flags::WRITE_ONLY | Flags::CREATE;
-            if (pl.redirect.mode == Redirect::Mode::APPEND)
-                flags |= Flags::APPEND;
-            else
-                flags |= Flags::TRUNCATE;
-
-            etl::string<Configuration::MAX_PATH_LENGTH> resolvedPath;
-            PathUtils::resolve(cwd_, pl.redirect.path.c_str(), resolvedPath);
-
-            redirectFile = fs_->createFileHandle(resolvedPath);
-            if (redirectFile && redirectFile->open(flags))
-            {
-                redirectStream = new (ofsStorage) OutputFileStream(*redirectFile);
-            }
-            else
-            {
-                err_.write("Error: cannot open '");
-                err_.write(resolvedPath);
-                err_.write("' for writing\r\n");
-                return;
-            }
-        }
-
-        for (size_t i = 0; i < n; ++i)
-        {
-            Stage& stage = pl.stages[i];
-            const bool isLast = (i == n - 1);
-
-            InputStream* stageIn =
-                (i == 0) ? nullptr
-                         : static_cast<InputStream*>(&pipes_[i - 1]);
-
-            OutputStream* stageOut = nullptr;
-            if (isLast)
-                stageOut = redirectStream ? static_cast<OutputStream*>(redirectStream)
-                                         : &out_;
-            else
-                stageOut = &pipes_[i];
-
-            runStage(stage, stageIn, *stageOut);
-        }
-
-        if (redirectFile)
-        {
-            redirectFile->sync();
-            redirectFile->close();
-            if (redirectStream)
-                redirectStream->~OutputFileStream();
-        }
-    }
-
-    void TerminalImpl::runStage(Stage&        stage,
-                                InputStream*  stageIn,
-                                OutputStream& stageOut) 
-    {
-        Program* prog = findProgram(stage.name());
-        if (!prog)
-        {
-            err_.write(stage.name());
-            err_.write(": command not found\r\n");
-            return;
-        }
-
-        etl::optional<etl::reference_wrapper<InputStream>> optIn;
-        if (stageIn) optIn = etl::reference_wrapper<InputStream>(*stageIn);
-
-        etl::optional<etl::reference_wrapper<filesystem::System>> optFs;
-        if (fs_) optFs = etl::reference_wrapper<filesystem::System>(*fs_);
-
-        ProgramContext ctx{optIn, stageOut, err_, optFs, cwd_};
-        prog->run(stage.args, ctx);
-    }
-
-    // ------------------------------------------------------------------ program lookup
-
-    Program* TerminalImpl::findProgram(const char* name) const 
-    {
-        for (auto* p : programs_)
-            if (p->getName() == etl::string_view(name))
-                return p;
-        return nullptr;
-    }
-
-    // ------------------------------------------------------------------ built-in cd
-
-    void TerminalImpl::doBuiltinCd(etl::string_view path) 
-    {
-        etl::string<Configuration::MAX_PATH_LENGTH> resolved;
-        PathUtils::resolve(cwd_, path, resolved);
-
-        if (fs_)
-        {
-            auto info = fs_->getInfo(resolved);
-            if (!info.has_value())
-            {
-                err_.write("cd: ");
-                err_.write(resolved);
-                err_.write(": No such file or directory\r\n");
-                return;
-            }
-            if (info->type != cli2::filesystem::Info::Type::DIRECTORY)
-            {
-                err_.write("cd: ");
-                err_.write(resolved);
-                err_.write(": Not a directory\r\n");
-                return;
-            }
-        }
-
-        cwd_ = resolved;
-    }
-
-    // ------------------------------------------------------------------ tab completion
-
-    bool TerminalImpl::doComplete(void* ctx,
-                                  etl::string_view prefix,
-                                  etl::istring& out) 
-    {
-        auto& self = *static_cast<TerminalImpl*>(ctx);
-
-        // Candidates: registered programs + built-in commands
-        static constexpr etl::string_view builtins[] = { "cd", "exit", "quit" };
-
-        // Collect all names that start with prefix
-        // Use a temporary small fixed array to avoid heap
-        static constexpr size_t MAX_CAND = Configuration::MAX_PROGRAMS + 3;
-        etl::string_view candidates[MAX_CAND];
-        size_t count = 0;
-
-        auto tryAdd = [&](etl::string_view name)
-        {
-            if (count >= MAX_CAND) return;
-            if (name.size() >= prefix.size() &&
-                etl::string_view(name.data(), prefix.size()) == prefix)
-                candidates[count++] = name;
-        };
-
-        for (const auto& b : builtins) tryAdd(b);
-        for (const auto* p : self.programs_)
-            if (p) tryAdd(p->getName());
-
-        if (count == 0) return false;
-
-        if (count == 1)
-        {
-            // Unique match — return the full name
-            out.assign(candidates[0].data(), candidates[0].size());
-            return true;
-        }
-
-        // Multiple matches — find the longest common prefix
-        etl::string_view first = candidates[0];
-        size_t commonLen = first.size();
-        for (size_t i = 1; i < count; ++i)
-        {
-            size_t lim = etl::min(commonLen, candidates[i].size());
-            size_t k = prefix.size();
-            while (k < lim && first[k] == candidates[i][k]) ++k;
-            commonLen = k;
-        }
-
-        if (commonLen <= prefix.size()) return false; // nothing to add
-
-        out.assign(first.data(), commonLen);
-        return true;
-    }
-
-} // namespace cli2::internal
+    out.assign(first.data(), commonLength);
+    return true;
+}
