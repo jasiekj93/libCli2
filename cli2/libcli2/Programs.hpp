@@ -24,3 +24,7 @@
 #include <libcli2/programs/Nl.hpp>
 #include <libcli2/programs/Wc.hpp>
 #include <libcli2/programs/Format.hpp>
+#include <libcli2/programs/Truncate.hpp>
+#include <libcli2/programs/Cp.hpp>
+#include <libcli2/programs/Mv.hpp>
+#include <libcli2/programs/Crc32.hpp>

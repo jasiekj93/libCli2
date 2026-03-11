@@ -79,7 +79,11 @@ int main(int argc, char* argv[])
     cli2::programs::Rmdir rmdir;
     cli2::programs::Touch touch;
     cli2::programs::Tree tree;
+    cli2::programs::Truncate truncate;
     cli2::programs::Wc wc;
+    cli2::programs::Cp cp;
+    cli2::programs::Mv mv;
+    cli2::programs::Crc32 crc32;
 
     terminal->addProgram(cat);
     terminal->addProgram(ed);
@@ -96,7 +100,11 @@ int main(int argc, char* argv[])
     terminal->addProgram(rmdir);
     terminal->addProgram(touch);
     terminal->addProgram(tree);
+    terminal->addProgram(truncate);
     terminal->addProgram(wc);
+    terminal->addProgram(cp);
+    terminal->addProgram(mv);
+    terminal->addProgram(crc32);
 
     // ----- start (prints first prompt) ----------------------------------
     terminal->start();
