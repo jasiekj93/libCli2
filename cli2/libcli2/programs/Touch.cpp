@@ -29,7 +29,7 @@ int Touch::run(const Arguments& args, ProgramContext& ctx)
 
     for (size_t i = 1; i < args.size(); ++i)
     {
-        etl::string<Configuration::MAX_PATH_LENGTH> path;
+        Path path;
         internal::PathUtils::resolve(ctx.cwd, args[i], path);
 
         // If the file already exists, nothing to do

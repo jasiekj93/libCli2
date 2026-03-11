@@ -98,7 +98,7 @@ namespace cli2
             cli2::filesystem::System* fs = nullptr;
 
             etl::vector<EdLine, MAX_ED_LINES> lines;
-            etl::string<Configuration::MAX_PATH_LENGTH> filePath;
+            Path filePath;
 
             size_t cursorRow = 0;   ///< index into lines_
             size_t cursorCol = 0;   ///< column in current line (0-based)

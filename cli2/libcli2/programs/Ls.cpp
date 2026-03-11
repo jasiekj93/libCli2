@@ -49,7 +49,7 @@ int Ls::run(const Arguments& args, ProgramContext& ctx)
     {
         for (int i = firstPath; i < static_cast<int>(args.size()); ++i)
         {
-            etl::string<Configuration::MAX_PATH_LENGTH> path;
+            Path path;
             internal::PathUtils::resolve(ctx.cwd, args[i], path);
             if (static_cast<int>(args.size()) - firstPath > 1)
             {

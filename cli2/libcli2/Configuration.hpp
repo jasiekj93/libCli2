@@ -8,6 +8,8 @@
 
 #include <cstddef>
 
+#include <etl/string.h>
+
 namespace cli2
 {
     struct Configuration
@@ -43,4 +45,6 @@ namespace cli2
         // Maximum options (flags) a single program can declare
         static constexpr size_t MAX_OPTIONS         = 8;
     };
+
+    using Path = etl::string<Configuration::MAX_PATH_LENGTH>;
 }

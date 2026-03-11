@@ -43,7 +43,7 @@ int Mkdir::run(const Arguments& args, ProgramContext& ctx)
     int rc = 0;
     for (int i = firstArg; i < static_cast<int>(args.size()); ++i)
     {
-        etl::string<Configuration::MAX_PATH_LENGTH> path;
+        Path path;
         internal::PathUtils::resolve(ctx.cwd, args[i], path);
 
         if (parents)

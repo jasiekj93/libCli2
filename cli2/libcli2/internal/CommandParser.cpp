@@ -40,7 +40,7 @@ Pipeline CommandParser::parse(etl::string_view line)
             }
 
             skipSpaces(pointer);
-            etl::string<Configuration::MAX_PATH_LENGTH> target;
+            Path target;
             readToken(pointer, target);
 
             pipeline.redirect.mode = mode;

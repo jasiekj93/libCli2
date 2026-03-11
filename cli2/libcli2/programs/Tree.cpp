@@ -42,7 +42,7 @@ int Tree::run(const Arguments& args, ProgramContext& ctx)
     }
     const int firstArg = opt.optind();
 
-    etl::string<Configuration::MAX_PATH_LENGTH> startPath;
+    Path startPath;
 
     if (firstArg < static_cast<int>(args.size()))
     {
@@ -127,7 +127,7 @@ void Tree::walk(ProgramContext& ctx,
         if (isDir)
         {
             ++dirs;
-            etl::string<Configuration::MAX_PATH_LENGTH> child;
+            Path child;
             child.assign(dirPath.data(), dirPath.size());
             child += '/';
             child += entries[i].name.c_str();

@@ -44,7 +44,7 @@ int Hexdump::run(const Arguments& args, ProgramContext& ctx)
     }
     auto& fs = ctx.getFilesystem();
 
-    etl::string<Configuration::MAX_PATH_LENGTH> path;
+    Path path;
     internal::PathUtils::resolve(ctx.cwd, args[1], path);
 
     auto* file = fs.createFileHandle(path);

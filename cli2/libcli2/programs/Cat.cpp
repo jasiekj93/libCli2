@@ -38,7 +38,7 @@ int Cat::run(const Arguments& args, ProgramContext& ctx)
     int rc = 0;
     for (size_t i = 1; i < args.size(); ++i)
     {
-        etl::string<Configuration::MAX_PATH_LENGTH> path;
+        Path path;
         internal::PathUtils::resolve(ctx.cwd, args[i], path);
 
         auto* file = fs.createFileHandle(path);

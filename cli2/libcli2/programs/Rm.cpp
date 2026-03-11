@@ -52,7 +52,7 @@ int Rm::run(const Arguments& args, ProgramContext& ctx)
     int rc = 0;
     for (int i = firstArg; i < static_cast<int>(args.size()); ++i)
     {
-        etl::string<Configuration::MAX_PATH_LENGTH> path;
+        Path path;
         internal::PathUtils::resolve(ctx.cwd, args[i], path);
 
         auto info = fs.getInfo(path);
@@ -121,7 +121,7 @@ bool Rm::removeRecursive(ProgramContext& ctx, etl::string_view path)
         if (entry->name == "." or entry->name == "..") 
             continue;
 
-        etl::string<Configuration::MAX_PATH_LENGTH> child;
+        Path child;
         child.assign(path.data(), path.size());
         child += '/';
         child += entry->name.c_str();

@@ -59,7 +59,6 @@ namespace cli2::internal
     {
     public:
         using Prompt = etl::string<Configuration::MAX_PROMPT_LENGTH>;
-        using Path = etl::string<Configuration::MAX_PATH_LENGTH>;
         using Pipes = etl::array<PipeBuffer, Configuration::MAX_PIPE_STAGES - 1>;
 
         /**

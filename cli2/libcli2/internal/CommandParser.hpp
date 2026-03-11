@@ -52,7 +52,7 @@ namespace cli2::internal
         };
 
         Mode mode = Mode::NONE;
-        etl::string<Configuration::MAX_PATH_LENGTH> path;
+        Path path;
 
         bool active() const { return mode != Mode::NONE; }
     };
