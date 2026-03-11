@@ -19,8 +19,8 @@
 #include "PosixFilesystem.hpp"
 
 #include <libcli2/OutputStream.hpp>
-#include <libcli2/internal/TerminalImpl.hpp>
-#include <libcli2/programs/AllPrograms.hpp>
+#include <libcli2/Factory.hpp>
+#include <libcli2/Programs.hpp>
 
 // ---------------------------------------------------------------------------
 // Adaptor: forwards putChar() → SerialImpl::write()
@@ -59,22 +59,44 @@ int main(int argc, char* argv[])
     posix::PosixFilesystem fs;
 
     // ----- terminal -----------------------------------------------------
-    cli2::internal::TerminalImpl terminal(out);
-    terminal.setFilesystem(fs);
-    terminal.setPrompt("cli2$ ");
+    auto terminal = cli2::Factory::createTerminal(out);
+    terminal->setFilesystem(fs);
+    terminal->setPrompt("cli2$ ");
 
     // ----- programs -----------------------------------------------------
-    cli2::programs::registerAll(terminal);
+    cli2::programs::Cat cat;
+    cli2::programs::Ed ed(terminal.get());
+    cli2::programs::Hexdump hexdump;
+    cli2::programs::Ls ls;
+    cli2::programs::Man man(terminal.get());
+    cli2::programs::Mkdir mkdir;
+    cli2::programs::Pwd pwd;
+    cli2::programs::Rm rm;
+    cli2::programs::Rmdir rmdir;
+    cli2::programs::Touch touch;
+    cli2::programs::Tree tree;
+
+    terminal->addProgram(cat);
+    terminal->addProgram(ed);
+    terminal->addProgram(hexdump);
+    terminal->addProgram(ls);
+    terminal->addProgram(man);
+    terminal->addProgram(mkdir);
+    terminal->addProgram(pwd);
+    terminal->addProgram(rm);
+    terminal->addProgram(rmdir);
+    terminal->addProgram(touch);
+    terminal->addProgram(tree);
 
     // ----- start (prints first prompt) ----------------------------------
-    terminal.start();
+    terminal->start();
 
     // ----- main loop ----------------------------------------------------
     while (true)
     {
         auto bytes = serial.read();
         for (unsigned char byte : bytes)
-            terminal.processChar(static_cast<char>(byte));
+            terminal->processChar(static_cast<char>(byte));
     }
 
     return 0;

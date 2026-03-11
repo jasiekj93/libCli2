@@ -46,9 +46,7 @@ namespace cli2
             // Rows available for file content (last row is the status bar)
             static constexpr size_t DISPLAY_ROWS = 22;
 
-            Ed() : Program("ed", "Simple full-screen text editor") {}
-
-            void setTerminal(Terminal& t) { terminal = &t; }
+            explicit Ed(Terminal* terminal) : Program("ed", "Simple full-screen text editor"), terminal(terminal) {}
 
             int run(const Arguments& args, ProgramContext& ctx) override;
             etl::string_view getSynopsis() const  override;

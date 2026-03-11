@@ -24,19 +24,10 @@ namespace cli2
         class Man : public Program
         {
         public:
-            Man() : Program("man", "Display manual page for a program") {}
+            explicit Man(Terminal* terminal) : Program("man", "Display manual page for a program"), terminal(terminal) {}
 
             int run(const Arguments& args, ProgramContext& ctx) override;
             etl::string_view getSynopsis() const  override;
-
-            /**
-             * @brief Bind this program to a terminal so it can look up other programs.
-             * @param terminal  The terminal whose program list is searched.
-             */
-            inline void setTerminal(const Terminal& terminal) 
-            {
-                this->terminal = &terminal;
-            }
 
         private:
             const Terminal* terminal = nullptr;
