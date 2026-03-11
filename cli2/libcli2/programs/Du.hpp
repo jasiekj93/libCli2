@@ -17,11 +17,11 @@ namespace cli2::programs
         static constexpr size_t BLOCK_SIZE = 512u;
 
     public:
-        Du()  : Program("du", "Display filesystem disk usage") {}
+        Du() : Program("du", "Display filesystem disk usage") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
-        OptionList       getOptions()  const  override;
-        etl::string_view getSynopsis() const  override;
+        OptionList getOptions() const override;
+        etl::string_view getSynopsis() const override;
 
     private:
         static void writeSize(OutputStream& out, size_t bytes, bool human);

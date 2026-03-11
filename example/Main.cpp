@@ -29,15 +29,15 @@ class SerialOutputStream : public cli2::OutputStream
 {
 public:
     explicit SerialOutputStream(SerialImpl& serial) noexcept
-        : serial_(serial) {}
+        : serial(serial) {}
 
     void putChar(char c) override
     {
-        serial_.write(reinterpret_cast<const unsigned char*>(&c), 1);
+        serial.write(reinterpret_cast<const unsigned char*>(&c), 1);
     }
 
 private:
-    SerialImpl& serial_;
+    SerialImpl& serial;
 };
 
 // ---------------------------------------------------------------------------

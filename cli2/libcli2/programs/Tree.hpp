@@ -17,7 +17,7 @@ namespace cli2::programs
         static constexpr int MAX_DEPTH = 8;
 
     public:
-        Tree()  : Program("tree", "Display directory tree") {}
+        Tree() : Program("tree", "Display directory tree") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
         OptionList       getOptions()  const  override;
@@ -26,11 +26,11 @@ namespace cli2::programs
     private:
         static void walk(ProgramContext& ctx,
                          etl::string_view dirPath,
-                         bool             showHidden,
-                         int              depth,
-                         char*            prefix,
-                         size_t&          dirs,
-                         size_t&          files) ;
+                         bool showHidden,
+                         int depth,
+                         char* prefix,
+                         size_t& dirs,
+                         size_t& files);
     };
 
 } // namespace cli2::programs

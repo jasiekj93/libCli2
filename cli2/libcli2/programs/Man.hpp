@@ -15,29 +15,31 @@
 
 #include <libcli2/Program.hpp>
 
-namespace cli2::internal { class TerminalImpl; }
-
-namespace cli2::programs
+namespace cli2
 {
-    class Man : public Program
+    class Terminal; 
+
+    namespace programs
     {
-    public:
-        Man()  : Program("man", "Display manual page for a program") {}
-
-        /**
-         * @brief Bind this program to a terminal so it can look up other programs.
-         * @param terminal  The terminal whose program list is searched.
-         */
-        void setTerminal(const internal::TerminalImpl& terminal) 
+        class Man : public Program
         {
-            terminal_ = &terminal;
-        }
+        public:
+            Man() : Program("man", "Display manual page for a program") {}
 
-        int              run(const Arguments& args, ProgramContext& ctx) override;
-        etl::string_view getSynopsis() const  override;
+            int run(const Arguments& args, ProgramContext& ctx) override;
+            etl::string_view getSynopsis() const  override;
 
-    private:
-        const internal::TerminalImpl* terminal_ = nullptr;
-    };
+            /**
+             * @brief Bind this program to a terminal so it can look up other programs.
+             * @param terminal  The terminal whose program list is searched.
+             */
+            inline void setTerminal(const Terminal& terminal) 
+            {
+                this->terminal = &terminal;
+            }
 
-} // namespace cli2::programs
+        private:
+            const Terminal* terminal = nullptr;
+        };
+    }
+} // namespace cli2

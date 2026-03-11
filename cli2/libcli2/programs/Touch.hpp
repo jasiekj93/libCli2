@@ -13,9 +13,9 @@ namespace cli2::programs
     class Touch : public Program
     {
     public:
-        Touch()  : Program("touch", "Create files or update their existence") {}
+        Touch() : Program("touch", "Create files or update their existence") {}
 
-        int              run(const Arguments& args, ProgramContext& ctx) override;
+        int run(const Arguments& args, ProgramContext& ctx) override;
         etl::string_view getSynopsis() const  override;
     };
 

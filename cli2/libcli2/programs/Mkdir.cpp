@@ -1,76 +1,71 @@
-/**
- * @file programs/Mkdir.cpp
- * @author Adrian Szczepanski
- * @date 09-03-2026
- */
+#include "Mkdir.hpp"
 
-#include <libcli2/programs/Mkdir.hpp>
 #include <libcli2/internal/PathUtils.hpp>
 #include <libcli2/Getopt.hpp>
 
-namespace cli2::programs
+using namespace cli2;
+using namespace cli2::programs;
+
+OptionList Mkdir::getOptions() const 
 {
-    OptionList Mkdir::getOptions() const 
+    return {{{ 'p', false, "", "no error if existing, create parents as needed" }}};
+}
+
+etl::string_view Mkdir::getSynopsis() const 
+{
+    return "mkdir [-p] <dir> [dir...]";
+}
+
+int Mkdir::run(const Arguments& args, ProgramContext& ctx)
+{
+    if (not ctx.hasFilesystem())
     {
-        return {{{ 'p', false, "", "no error if existing, create parents as needed" }}};
+        ctx.error.write("mkdir: no filesystem available\r\n");
+        return 1;
     }
-
-    etl::string_view Mkdir::getSynopsis() const 
+    if (args.size() < 2)
     {
-        return "mkdir [-p] <dir> [dir...]";
+        ctx.error.write("mkdir: missing operand\r\n");
+        return 2;
     }
+    auto& fs = ctx.getFilesystem();
 
-    int Mkdir::run(const Arguments& args, ProgramContext& ctx)
+    bool parents = false;
+    Getopt opt(args, "p");
+    int c;
+    while ((c = opt.next()) != -1)
     {
-        if (!ctx.hasFilesystem())
-        {
-            ctx.error.write("mkdir: no filesystem available\r\n");
-            return 1;
-        }
-        if (args.size() < 2)
-        {
-            ctx.error.write("mkdir: missing operand\r\n");
-            return 2;
-        }
-        auto& fs = ctx.getFilesystem();
+        if (c == 'p') 
+            parents = true;
+    }
+    const int firstArg = opt.optind();
 
-        bool parents = false;
-        Getopt opt(args, "p");
-        int c;
-        while ((c = opt.next()) != -1)
-        {
-            if (c == 'p') parents = true;
-        }
-        const int firstArg = opt.optind();
+    int rc = 0;
+    for (int i = firstArg; i < static_cast<int>(args.size()); ++i)
+    {
+        etl::string<Configuration::MAX_PATH_LENGTH> path;
+        internal::PathUtils::resolve(ctx.cwd, args[i], path);
 
-        int rc = 0;
-        for (int i = firstArg; i < static_cast<int>(args.size()); ++i)
+        if (parents)
         {
-            etl::string<Configuration::MAX_PATH_LENGTH> path;
-            internal::PathUtils::resolve(ctx.cwd, args[i], path);
-
-            if (parents)
+            for (size_t k = 1; k <= path.size(); ++k)
             {
-                for (size_t k = 1; k <= path.size(); ++k)
+                if (k == path.size() or path[k] == '/')
                 {
-                    if (k == path.size() || path[k] == '/')
-                    {
-                        fs.mkdir(etl::string_view(path.data(), k));
-                    }
-                }
-            }
-            else
-            {
-                if (!fs.mkdir(path))
-                {
-                    ctx.error.write("mkdir: cannot create '" );
-                    ctx.error.write(path);
-                    ctx.error.write("'\r\n");
-                    rc = 1;
+                    fs.mkdir(etl::string_view(path.data(), k));
                 }
             }
         }
-        return rc;
+        else
+        {
+            if (not fs.mkdir(path))
+            {
+                ctx.error.write("mkdir: cannot create '" );
+                ctx.error.write(path);
+                ctx.error.write("'\r\n");
+                rc = 1;
+            }
+        }
     }
-
-} // namespace cli2::programs
+    return rc;
+}

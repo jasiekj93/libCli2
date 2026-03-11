@@ -1,440 +1,448 @@
-/**
- * @file programs/Ed.cpp
- * @author Adrian Szczepanski
- * @date 09-03-2026
- */
+#include "Ed.hpp"
 
-#include <libcli2/programs/Ed.hpp>
+#include <cstring>
+#include <algorithm>
+
+#include <etl/span.h>
+
 #include <libcli2/internal/TerminalImpl.hpp>
 #include <libcli2/internal/PathUtils.hpp>
 #include <libcli2/filesystem/File.hpp>
 
-#include <etl/span.h>
-#include <cstring>
-#include <algorithm>
+using namespace cli2;
+using namespace cli2::programs;
 
-namespace cli2::programs
+// -----------------------------------------------------------------------
+// Public interface
+// -----------------------------------------------------------------------
+
+etl::string_view Ed::getSynopsis() const 
 {
-    // -----------------------------------------------------------------------
-    // Public interface
-    // -----------------------------------------------------------------------
+    return "ed <path>";
+}
 
-    etl::string_view Ed::getSynopsis() const 
+int Ed::run(const Arguments& args, ProgramContext& ctx)
+{
+    if (not terminal)
     {
-        return "ed <path>";
+        ctx.error.write("ed: not attached to a terminal\r\n");
+        return 1;
+    }
+    if (args.size() < 2)
+    {
+        ctx.error.write("ed: missing file operand\r\n");
+        ctx.error.write("Usage: ed <path>\r\n");
+        return 1;
+    }
+    if (not ctx.hasFilesystem())
+    {
+        ctx.error.write("ed: no filesystem available\r\n");
+        return 1;
     }
 
-    int Ed::run(const Arguments& args, ProgramContext& ctx)
+    output = &ctx.output;
+    error  = &ctx.error;
+    fs = &ctx.getFilesystem();
+
+    // Resolve and store path
+    internal::PathUtils::resolve(ctx.cwd, args[1], filePath);
+
+    // Load (or start empty if file does not exist)
+    lines.clear();
+    cursorRow = 0;
+    cursorCol = 0;
+    scrollTop = 0;
+    modified = false;
+
+    loadFile();  // failure → start with one empty line
+
+    if (lines.empty())
+        lines.push_back(EdLine{});
+
+    // Initial render and enter raw mode
+    initialRender();
+    terminal->setRawKeyHandler(&Ed::onKey, this);
+
+    return 0;  // returns immediately; raw mode handles the rest
+}
+
+// -----------------------------------------------------------------------
+// File I/O
+// -----------------------------------------------------------------------
+
+bool Ed::loadFile() 
+{
+    auto* file = fs->createFileHandle(filePath);
+    if (not file or not file->open(cli2::filesystem::File::READ_ONLY))
+        return false;
+
+    etl::array<uint8_t, 128> chunk;
+    EdLine currentLine;
+
+    while (true)
     {
-        if (!terminal_)
+        size_t got = file->read(etl::span<uint8_t>(chunk.data(), chunk.size()));
+        if (got == 0) 
+            break;
+
+        for (size_t i = 0; i < got; ++i)
         {
-            ctx.error.write("ed: not attached to a terminal\r\n");
-            return 1;
-        }
-        if (args.size() < 2)
-        {
-            ctx.error.write("ed: missing file operand\r\n");
-            ctx.error.write("Usage: ed <path>\r\n");
-            return 1;
-        }
-        if (!ctx.hasFilesystem())
-        {
-            ctx.error.write("ed: no filesystem available\r\n");
-            return 1;
-        }
+            char c = static_cast<char>(chunk[i]);
 
-        output_ = &ctx.output;
-        error_  = &ctx.error;
-        fs_     = &ctx.getFilesystem();
+            if (c == '\r') 
+                continue;   // ignore CR
 
-        // Resolve and store path
-        internal::PathUtils::resolve(ctx.cwd, args[1], filePath_);
-
-        // Load (or start empty if file does not exist)
-        lines_.clear();
-        cursorRow_ = 0;
-        cursorCol_ = 0;
-        scrollTop_ = 0;
-        modified_  = false;
-
-        loadFile();  // failure → start with one empty line
-
-        if (lines_.empty())
-            lines_.push_back(EdLine{});
-
-        // Initial render and enter raw mode
-        initialRender();
-        terminal_->setRawKeyHandler(&Ed::onKey, this);
-
-        return 0;  // returns immediately; raw mode handles the rest
-    }
-
-    // -----------------------------------------------------------------------
-    // File I/O
-    // -----------------------------------------------------------------------
-
-    bool Ed::loadFile() 
-    {
-        auto* file = fs_->createFileHandle(filePath_);
-        if (!file || !file->open(cli2::filesystem::File::READ_ONLY))
-            return false;
-
-        etl::array<uint8_t, 128> chunk;
-        EdLine currentLine;
-
-        while (true)
-        {
-            size_t got = file->read(etl::span<uint8_t>(chunk.data(), chunk.size()));
-            if (got == 0) break;
-
-            for (size_t i = 0; i < got; ++i)
+            if (c == '\n')
             {
-                char c = static_cast<char>(chunk[i]);
-                if (c == '\r') continue;   // ignore CR
-                if (c == '\n')
-                {
-                    if (!lines_.full())
-                        lines_.push_back(currentLine);
-                    currentLine.clear();
-                }
-                else
-                {
-                    if (!currentLine.full())
-                        currentLine += c;
-                }
+                if (not lines.full())
+                    lines.push_back(currentLine);
+                currentLine.clear();
+            }
+            else
+            {
+                if (not currentLine.full())
+                    currentLine += c;
             }
         }
-        // last line (may not end with '\n')
-        if (!lines_.full())
-            lines_.push_back(currentLine);
-
-        file->close();
-        return !lines_.empty();
     }
+    // last line (may not end with '\n')
+    if (not lines.full())
+        lines.push_back(currentLine);
 
-    bool Ed::saveFile() 
+    file->close();
+    return not lines.empty();
+}
+
+bool Ed::saveFile() 
+{
+    using Flags = filesystem::File::Flags;
+    auto* file = fs->createFileHandle(filePath);
+
+    if (not file) 
+        return false;
+
+    if (not file->open(Flags::WRITE_ONLY | Flags::CREATE | Flags::TRUNCATE))
+        return false;
+
+    for (size_t i = 0; i < lines.size(); ++i)
     {
-        using Flags = filesystem::File::Flags;
-        auto* file = fs_->createFileHandle(filePath_);
-        if (!file) return false;
-        if (!file->open(Flags::WRITE_ONLY | Flags::CREATE | Flags::TRUNCATE))
-            return false;
-
-        for (size_t i = 0; i < lines_.size(); ++i)
-        {
-            const auto& ln = lines_[i];
-            file->write(etl::span<const uint8_t>(
-                reinterpret_cast<const uint8_t*>(ln.data()), ln.size()));
-            const uint8_t nl = '\n';
-            file->write(etl::span<const uint8_t>(&nl, 1));
-        }
-        file->sync();
-        file->close();
-        return true;
+        const auto& ln = lines[i];
+        file->write(etl::span<const uint8_t>(
+            reinterpret_cast<const uint8_t*>(ln.data()), ln.size()));
+        const uint8_t nl = '\n';
+        file->write(etl::span<const uint8_t>(&nl, 1));
     }
+    file->sync();
+    file->close();
+    return true;
+}
 
-    // -----------------------------------------------------------------------
-    // Rendering
-    // -----------------------------------------------------------------------
+// -----------------------------------------------------------------------
+// Rendering
+// -----------------------------------------------------------------------
 
-    void Ed::gotoXY(size_t row, size_t col) 
+void Ed::gotoXY(size_t row, size_t col) 
+{
+    write("\x1b[");
+    output->writeUInt(static_cast<uint64_t>(row));
+    putChar(';');
+    output->writeUInt(static_cast<uint64_t>(col));
+    putChar('H');
+}
+
+void Ed::initialRender() 
+{
+    write("\x1b[2J");   // clear whole screen
+    renderContent();
+    renderStatusBar();
+    moveCursorToPos();
+}
+
+void Ed::renderContent() 
+{
+    for (size_t sr = 1; sr <= DISPLAY_ROWS; ++sr)
+        renderLine(sr, scrollTop + sr - 1);
+}
+
+void Ed::renderLine(size_t screenRow, size_t lineIdx) 
+{
+    gotoXY(screenRow, 1);
+    eraseToEol();
+    if (lineIdx < lines.size())
+        write(lines[lineIdx]);
+}
+
+void Ed::renderStatusBar() 
+{
+    gotoXY(DISPLAY_ROWS + 1, 1);
+    write("\x1b[7m");   // reverse video
+    eraseToEol();
+    write("  ");
+    write(filePath);
+    if (modified) write(" [+]");
+    write("  |  Ln ");
+    output->writeUInt(static_cast<uint64_t>(cursorRow + 1));
+    write(", Col ");
+    output->writeUInt(static_cast<uint64_t>(cursorCol + 1));
+    write("  |  ^D save+exit  ^C exit");
+    write("\x1b[0m");   // reset attributes
+}
+
+void Ed::moveCursorToPos() 
+{
+    size_t screenRow = (cursorRow - scrollTop) + 1;
+    size_t screenCol = cursorCol + 1;
+    gotoXY(screenRow, screenCol);
+}
+
+void Ed::adjustScroll() 
+{
+    if (cursorRow < scrollTop)
+        scrollTop = cursorRow;
+    else if (cursorRow >= scrollTop + DISPLAY_ROWS)
+        scrollTop = cursorRow - DISPLAY_ROWS + 1;
+}
+
+// -----------------------------------------------------------------------
+// Cursor helpers
+// -----------------------------------------------------------------------
+
+void Ed::clampCursorCol() 
+{
+    size_t lineLen = lines[cursorRow].size();
+    if (cursorCol > lineLen)
+        cursorCol = lineLen;
+}
+
+// -----------------------------------------------------------------------
+// Editing
+// -----------------------------------------------------------------------
+
+void Ed::insertChar(char c) 
+{
+    auto& line = lines[cursorRow];
+    if (not line.full())
     {
-        write("\x1b[");
-        output_->writeUInt(static_cast<uint64_t>(row));
-        putChar(';');
-        output_->writeUInt(static_cast<uint64_t>(col));
-        putChar('H');
-    }
-
-    void Ed::initialRender() 
-    {
-        write("\x1b[2J");   // clear whole screen
-        renderContent();
+        line.insert(cursorCol, 1, c);
+        ++cursorCol;
+        modified = true;
+        // Repaint just this line then reposition cursor
+        size_t sr = (cursorRow - scrollTop) + 1;
+        renderLine(sr, cursorRow);
         renderStatusBar();
         moveCursorToPos();
     }
+}
 
-    void Ed::renderContent() 
+void Ed::insertNewline() 
+{
+    if (lines.full()) 
+        return;
+
+    auto& current = lines[cursorRow];
+    EdLine newLine;
+    newLine.assign(current.c_str() + cursorCol,
+                    current.size() - cursorCol);
+    current.erase(cursorCol, current.size() - cursorCol);
+
+    lines.insert(lines.begin() + static_cast<int>(cursorRow) + 1, newLine);
+    ++cursorRow;
+    cursorCol = 0;
+    modified  = true;
+
+    adjustScroll();
+    renderContent();
+    renderStatusBar();
+    moveCursorToPos();
+}
+
+void Ed::doBackspace() 
+{
+    if (cursorCol > 0)
     {
-        for (size_t sr = 1; sr <= DISPLAY_ROWS; ++sr)
-            renderLine(sr, scrollTop_ + sr - 1);
+        lines[cursorRow].erase(cursorCol - 1, 1);
+        --cursorCol;
+        modified = true;
+        size_t sr = (cursorRow - scrollTop) + 1;
+        renderLine(sr, cursorRow);
+        renderStatusBar();
+        moveCursorToPos();
     }
-
-    void Ed::renderLine(size_t screenRow, size_t lineIdx) 
+    else if (cursorRow > 0)
     {
-        gotoXY(screenRow, 1);
-        eraseToEol();
-        if (lineIdx < lines_.size())
-            write(lines_[lineIdx]);
-    }
-
-    void Ed::renderStatusBar() 
-    {
-        gotoXY(DISPLAY_ROWS + 1, 1);
-        write("\x1b[7m");   // reverse video
-        eraseToEol();
-        write("  ");
-        write(filePath_);
-        if (modified_) write(" [+]");
-        write("  |  Ln ");
-        output_->writeUInt(static_cast<uint64_t>(cursorRow_ + 1));
-        write(", Col ");
-        output_->writeUInt(static_cast<uint64_t>(cursorCol_ + 1));
-        write("  |  ^D save+exit  ^C exit");
-        write("\x1b[0m");   // reset attributes
-    }
-
-    void Ed::moveCursorToPos() 
-    {
-        size_t screenRow = (cursorRow_ - scrollTop_) + 1;
-        size_t screenCol = cursorCol_ + 1;
-        gotoXY(screenRow, screenCol);
-    }
-
-    void Ed::adjustScroll() 
-    {
-        if (cursorRow_ < scrollTop_)
-            scrollTop_ = cursorRow_;
-        else if (cursorRow_ >= scrollTop_ + DISPLAY_ROWS)
-            scrollTop_ = cursorRow_ - DISPLAY_ROWS + 1;
-    }
-
-    // -----------------------------------------------------------------------
-    // Cursor helpers
-    // -----------------------------------------------------------------------
-
-    void Ed::clampCursorCol() 
-    {
-        size_t lineLen = lines_[cursorRow_].size();
-        if (cursorCol_ > lineLen)
-            cursorCol_ = lineLen;
-    }
-
-    // -----------------------------------------------------------------------
-    // Editing
-    // -----------------------------------------------------------------------
-
-    void Ed::insertChar(char c) 
-    {
-        auto& line = lines_[cursorRow_];
-        if (!line.full())
-        {
-            line.insert(cursorCol_, 1, c);
-            ++cursorCol_;
-            modified_ = true;
-            // Repaint just this line then reposition cursor
-            size_t sr = (cursorRow_ - scrollTop_) + 1;
-            renderLine(sr, cursorRow_);
-            renderStatusBar();
-            moveCursorToPos();
-        }
-    }
-
-    void Ed::insertNewline() 
-    {
-        if (lines_.full()) return;
-        auto& current = lines_[cursorRow_];
-        EdLine newLine;
-        newLine.assign(current.c_str() + cursorCol_,
-                       current.size() - cursorCol_);
-        current.erase(cursorCol_, current.size() - cursorCol_);
-
-        lines_.insert(lines_.begin() + static_cast<int>(cursorRow_) + 1, newLine);
-        ++cursorRow_;
-        cursorCol_ = 0;
-        modified_  = true;
-
+        // Join with previous line
+        size_t prevLen = lines[cursorRow - 1].size();
+        lines[cursorRow - 1].append(lines[cursorRow].c_str(),
+                                        lines[cursorRow].size());
+        lines.erase(lines.begin() + static_cast<int>(cursorRow));
+        --cursorRow;
+        cursorCol = prevLen;
+        modified  = true;
         adjustScroll();
         renderContent();
         renderStatusBar();
         moveCursorToPos();
     }
+}
 
-    void Ed::doBackspace() 
+void Ed::doDelete() 
+{
+    auto& line = lines[cursorRow];
+    if (cursorCol < line.size())
     {
-        if (cursorCol_ > 0)
-        {
-            lines_[cursorRow_].erase(cursorCol_ - 1, 1);
-            --cursorCol_;
-            modified_ = true;
-            size_t sr = (cursorRow_ - scrollTop_) + 1;
-            renderLine(sr, cursorRow_);
-            renderStatusBar();
-            moveCursorToPos();
-        }
-        else if (cursorRow_ > 0)
-        {
-            // Join with previous line
-            size_t prevLen = lines_[cursorRow_ - 1].size();
-            lines_[cursorRow_ - 1].append(lines_[cursorRow_].c_str(),
-                                           lines_[cursorRow_].size());
-            lines_.erase(lines_.begin() + static_cast<int>(cursorRow_));
-            --cursorRow_;
-            cursorCol_ = prevLen;
-            modified_  = true;
-            adjustScroll();
-            renderContent();
-            renderStatusBar();
-            moveCursorToPos();
-        }
+        line.erase(cursorCol, 1);
+        modified = true;
+        size_t sr = (cursorRow - scrollTop) + 1;
+        renderLine(sr, cursorRow);
+        renderStatusBar();
+        moveCursorToPos();
     }
-
-    void Ed::doDelete() 
+    else if (cursorRow + 1 < lines.size())
     {
-        auto& line = lines_[cursorRow_];
-        if (cursorCol_ < line.size())
-        {
-            line.erase(cursorCol_, 1);
-            modified_ = true;
-            size_t sr = (cursorRow_ - scrollTop_) + 1;
-            renderLine(sr, cursorRow_);
-            renderStatusBar();
-            moveCursorToPos();
-        }
-        else if (cursorRow_ + 1 < lines_.size())
-        {
-            // Join with next line
-            line.append(lines_[cursorRow_ + 1].c_str(),
-                        lines_[cursorRow_ + 1].size());
-            lines_.erase(lines_.begin() + static_cast<int>(cursorRow_) + 1);
-            modified_ = true;
-            renderContent();
-            renderStatusBar();
-            moveCursorToPos();
-        }
+        // Join with next line
+        line.append(lines[cursorRow + 1].c_str(),
+                    lines[cursorRow + 1].size());
+        lines.erase(lines.begin() + static_cast<int>(cursorRow) + 1);
+        modified = true;
+        renderContent();
+        renderStatusBar();
+        moveCursorToPos();
     }
+}
 
-    // -----------------------------------------------------------------------
-    // Cursor movement
-    // -----------------------------------------------------------------------
+// -----------------------------------------------------------------------
+// Cursor movement
+// -----------------------------------------------------------------------
 
-    void Ed::moveCursorUp() 
+void Ed::moveCursorUp() 
+{
+    if (cursorRow == 0) 
+        return;
+
+    --cursorRow;
+    clampCursorCol();
+    bool scrolled = (cursorRow < scrollTop);
+    adjustScroll();
+    if (scrolled) renderContent();
+    renderStatusBar();
+    moveCursorToPos();
+}
+
+void Ed::moveCursorDown() 
+{
+    if (cursorRow + 1 >= lines.size()) 
+        return;
+
+    ++cursorRow;
+    clampCursorCol();
+    bool scrolled = (cursorRow >= scrollTop + DISPLAY_ROWS);
+    adjustScroll();
+    if (scrolled) renderContent();
+    renderStatusBar();
+    moveCursorToPos();
+}
+
+void Ed::moveCursorLeft() 
+{
+    if (cursorCol > 0)
     {
-        if (cursorRow_ == 0) return;
-        --cursorRow_;
-        clampCursorCol();
-        bool scrolled = (cursorRow_ < scrollTop_);
+        --cursorCol;
+    }
+    else if (cursorRow > 0)
+    {
+        --cursorRow;
+        cursorCol = lines[cursorRow].size();
+        bool scrolled = (cursorRow < scrollTop);
         adjustScroll();
         if (scrolled) renderContent();
-        renderStatusBar();
-        moveCursorToPos();
     }
+    renderStatusBar();
+    moveCursorToPos();
+}
 
-    void Ed::moveCursorDown() 
+void Ed::moveCursorRight() 
+{
+    if (cursorCol < lines[cursorRow].size())
     {
-        if (cursorRow_ + 1 >= lines_.size()) return;
-        ++cursorRow_;
-        clampCursorCol();
-        bool scrolled = (cursorRow_ >= scrollTop_ + DISPLAY_ROWS);
+        ++cursorCol;
+    }
+    else if (cursorRow + 1 < lines.size())
+    {
+        ++cursorRow;
+        cursorCol = 0;
+        bool scrolled = (cursorRow >= scrollTop + DISPLAY_ROWS);
         adjustScroll();
         if (scrolled) renderContent();
-        renderStatusBar();
-        moveCursorToPos();
     }
+    renderStatusBar();
+    moveCursorToPos();
+}
 
-    void Ed::moveCursorLeft() 
+void Ed::moveCursorLineHome() 
+{
+    cursorCol = 0;
+    renderStatusBar();
+    moveCursorToPos();
+}
+
+void Ed::moveCursorLineEnd() 
+{
+    cursorCol = lines[cursorRow].size();
+    renderStatusBar();
+    moveCursorToPos();
+}
+
+// -----------------------------------------------------------------------
+// Exit
+// -----------------------------------------------------------------------
+
+void Ed::exitEditor(bool save) 
+{
+    if (save)
     {
-        if (cursorCol_ > 0)
-        {
-            --cursorCol_;
-        }
-        else if (cursorRow_ > 0)
-        {
-            --cursorRow_;
-            cursorCol_ = lines_[cursorRow_].size();
-            bool scrolled = (cursorRow_ < scrollTop_);
-            adjustScroll();
-            if (scrolled) renderContent();
-        }
-        renderStatusBar();
-        moveCursorToPos();
+        if (!saveFile() && error)
+            error->write("ed: failed to save file\r\n");
     }
-
-    void Ed::moveCursorRight() 
+    write("\x1b[2J");   // clear screen
+    gotoXY(1, 1);
+    if (terminal)
     {
-        if (cursorCol_ < lines_[cursorRow_].size())
-        {
-            ++cursorCol_;
-        }
-        else if (cursorRow_ + 1 < lines_.size())
-        {
-            ++cursorRow_;
-            cursorCol_ = 0;
-            bool scrolled = (cursorRow_ >= scrollTop_ + DISPLAY_ROWS);
-            adjustScroll();
-            if (scrolled) renderContent();
-        }
-        renderStatusBar();
-        moveCursorToPos();
+        terminal->clearRawKeyHandler();
+        terminal->reprompt();
     }
+}
 
-    void Ed::moveCursorLineHome() 
+// -----------------------------------------------------------------------
+// Raw-mode key handler
+// -----------------------------------------------------------------------
+
+void Ed::onKey(void* ctx, const Key& key) 
+{
+    static_cast<Ed*>(ctx)->handleKey(key);
+}
+
+void Ed::handleKey(const Key& key) 
+{
+    switch (key.code)
     {
-        cursorCol_ = 0;
-        renderStatusBar();
-        moveCursorToPos();
+    case KeyCode::PRINTABLE:  insertChar(key.ch);     break;
+    case KeyCode::ENTER:      insertNewline();         break;
+    case KeyCode::BACKSPACE:  doBackspace();           break;
+    case KeyCode::DELETE_KEY: doDelete();              break;
+
+    case KeyCode::ARROW_UP:   moveCursorUp();          break;
+    case KeyCode::ARROW_DOWN: moveCursorDown();        break;
+    case KeyCode::ARROW_LEFT: moveCursorLeft();        break;
+    case KeyCode::ARROW_RIGHT:moveCursorRight();       break;
+
+    case KeyCode::HOME:
+    case KeyCode::CTRL_A:     moveCursorLineHome();    break;
+    case KeyCode::END:
+    case KeyCode::CTRL_E:     moveCursorLineEnd();     break;
+
+    case KeyCode::CTRL_D:     exitEditor(true);        break;
+    case KeyCode::CTRL_C:     exitEditor(false);       break;
+
+    default: break;
     }
-
-    void Ed::moveCursorLineEnd() 
-    {
-        cursorCol_ = lines_[cursorRow_].size();
-        renderStatusBar();
-        moveCursorToPos();
-    }
-
-    // -----------------------------------------------------------------------
-    // Exit
-    // -----------------------------------------------------------------------
-
-    void Ed::exitEditor(bool save) 
-    {
-        if (save)
-        {
-            if (!saveFile() && error_)
-                error_->write("ed: failed to save file\r\n");
-        }
-        write("\x1b[2J");   // clear screen
-        gotoXY(1, 1);
-        if (terminal_)
-        {
-            terminal_->clearRawKeyHandler();
-            terminal_->reprompt();
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // Raw-mode key handler
-    // -----------------------------------------------------------------------
-
-    void Ed::onKey(void* ctx, const Key& key) 
-    {
-        static_cast<Ed*>(ctx)->handleKey(key);
-    }
-
-    void Ed::handleKey(const Key& key) 
-    {
-        switch (key.code)
-        {
-        case KeyCode::PRINTABLE:  insertChar(key.ch);     break;
-        case KeyCode::ENTER:      insertNewline();         break;
-        case KeyCode::BACKSPACE:  doBackspace();           break;
-        case KeyCode::DELETE_KEY: doDelete();              break;
-
-        case KeyCode::ARROW_UP:   moveCursorUp();          break;
-        case KeyCode::ARROW_DOWN: moveCursorDown();        break;
-        case KeyCode::ARROW_LEFT: moveCursorLeft();        break;
-        case KeyCode::ARROW_RIGHT:moveCursorRight();       break;
-
-        case KeyCode::HOME:
-        case KeyCode::CTRL_A:     moveCursorLineHome();    break;
-        case KeyCode::END:
-        case KeyCode::CTRL_E:     moveCursorLineEnd();     break;
-
-        case KeyCode::CTRL_D:     exitEditor(true);        break;
-        case KeyCode::CTRL_C:     exitEditor(false);       break;
-
-        default: break;
-        }
-    }
-
-} // namespace cli2::programs
+}

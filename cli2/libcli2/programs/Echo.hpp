@@ -15,11 +15,11 @@ namespace cli2::programs
     class Echo : public Program
     {
     public:
-        Echo()  : Program("echo", "Print arguments to stdout") {}
+        Echo() : Program("echo", "Print arguments to stdout") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
-        OptionList       getOptions()  const  override;
-        etl::string_view getSynopsis() const  override;
+        OptionList getOptions() const override;
+        etl::string_view getSynopsis() const override;
     };
 
 } // namespace cli2::programs

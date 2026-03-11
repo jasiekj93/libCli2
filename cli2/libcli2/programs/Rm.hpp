@@ -16,10 +16,10 @@ namespace cli2::programs
     class Rm : public Program
     {
     public:
-        Rm()  : Program("rm", "Remove files or directories") {}
+        Rm() : Program("rm", "Remove files or directories") {}
 
         int run(const Arguments& args, ProgramContext& ctx) override;
-        OptionList       getOptions()  const  override;
+        OptionList getOptions()  const  override;
         etl::string_view getSynopsis() const  override;
 
     private:
