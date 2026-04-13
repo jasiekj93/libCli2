@@ -45,6 +45,9 @@ namespace cli2
     /** os << "text" or os << string_view */
     OutputStream& operator<<(OutputStream&, etl::string_view);
 
+    /** os << "text" */
+    OutputStream& operator<<(OutputStream&, const char*);
+
     /** os << 42LL */
     OutputStream& operator<<(OutputStream&, int64_t);
 

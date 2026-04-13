@@ -61,6 +61,12 @@ namespace cli2
         return stream;
     }
 
+    OutputStream &operator<<(OutputStream &stream, const char* str)
+    {
+        stream.write(etl::string_view(str));
+        return stream;
+    }
+
     OutputStream& operator<<(OutputStream& stream, int64_t v)
     { 
         stream.writeInt(v); 
