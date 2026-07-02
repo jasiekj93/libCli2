@@ -28,18 +28,22 @@ int Hexed::run(const Arguments& args, ProgramContext& ctx)
 {
     if (not terminal)
     {
-        ctx.error.write("hexed: not attached to a terminal\r\n");
+        ctx.error.write("hexed: not attached to a terminal");
+        ctx.error.newline();
         return 1;
     }
     if (args.size() < 2)
     {
-        ctx.error.write("hexed: missing file operand\r\n");
-        ctx.error.write("Usage: hexed <path>\r\n");
+        ctx.error.write("hexed: missing file operand");
+        ctx.error.newline();
+        ctx.error.write("Usage: hexed <path>");
+        ctx.error.newline();
         return 1;
     }
     if (not ctx.hasFilesystem())
     {
-        ctx.error.write("hexed: no filesystem available\r\n");
+        ctx.error.write("hexed: no filesystem available");
+        ctx.error.newline();
         return 1;
     }
 

@@ -19,7 +19,8 @@ int Format::run(const Arguments& args, ProgramContext& ctx)
 {
     if (not ctx.hasFilesystem())
     {
-        ctx.error.write("format: no filesystem available\r\n");
+        ctx.error.write("format: no filesystem available");
+        ctx.error.newline();
         return 1;
     }
 
@@ -34,17 +35,21 @@ int Format::run(const Arguments& args, ProgramContext& ctx)
 
     if (not confirmed)
     {
-        ctx.error.write("format: use -y flag to confirm formatting\r\n");
-        ctx.error.write("WARNING: this will erase all data on the filesystem!\r\n");
+        ctx.error.write("format: use -y flag to confirm formatting");
+        ctx.error.newline();
+        ctx.error.write("WARNING: this will erase all data on the filesystem!");
+        ctx.error.newline();
         return 1;
     }
 
     auto& fs = ctx.getFilesystem();
     if (not fs.format())
     {
-        ctx.error.write("format: format failed\r\n");
+        ctx.error.write("format: format failed");
+        ctx.error.newline();
         return 1;
     }
-    ctx.output.write("Filesystem formatted.\r\n");
+    ctx.output.write("Filesystem formatted.");
+    ctx.output.newline();
     return 0;
 }

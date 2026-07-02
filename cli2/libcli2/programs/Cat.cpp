@@ -29,7 +29,8 @@ int Cat::run(const Arguments& args, ProgramContext& ctx)
 
     if (not ctx.hasFilesystem())
     {
-        ctx.error.write("cat: no filesystem available\r\n");
+        ctx.error.write("cat: no filesystem available");
+        ctx.error.newline();
         return 1;
     }
 
@@ -46,7 +47,8 @@ int Cat::run(const Arguments& args, ProgramContext& ctx)
         {
             ctx.error.write("cat: ");
             ctx.error.write(path);
-            ctx.error.write(": cannot open\r\n");
+            ctx.error.write(": cannot open");
+            ctx.error.newline();
             rc = 1;
             continue;
         }

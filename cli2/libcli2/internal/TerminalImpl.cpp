@@ -93,9 +93,9 @@ void TerminalImpl::printLog(etl::string_view message)
     {
         // Terminal is in raw-key mode (e.g. inside ed/hexed).
         // Just print the message on a new line without disturbing the editor.
-        out.write("\r\n");
+        out.newline();
         out.write(message);
-        out.write("\r\n");
+        out.newline();
         return;
     }
 
@@ -104,7 +104,7 @@ void TerminalImpl::printLog(etl::string_view message)
 
     // 2. Print the log message.
     out.write(message);
-    out.write("\r\n");
+    out.newline();
 
     // 3. Restore the prompt.
     showPrompt();
@@ -141,7 +141,8 @@ void TerminalImpl::executeLine(const char* line)
     // ---- Built-in: exit / quit ----
     if (::strcmp(line, "exit") == 0 or ::strcmp(line, "quit") == 0)
     {
-        out.write("Goodbye.\r\n");
+        out.write("Goodbye.");
+        out.newline();
         return;
     }
 
@@ -188,7 +189,8 @@ void TerminalImpl::executePipeline(Pipeline& pipeline)
         {
             err.write("Error: cannot open '");
             err.write(resolvedPath);
-            err.write("' for writing\r\n");
+            err.write("' for writing");
+            err.newline();
             return;
         }
     }
@@ -233,7 +235,8 @@ void TerminalImpl::runStage(Stage&        stage,
     if (not program)
     {
         err.write(stage.name());
-        err.write(": command not found\r\n");
+        err.write(": command not found");
+        err.newline();
         return;
     }
 
@@ -276,14 +279,16 @@ void TerminalImpl::doBuiltinCd(etl::string_view path)
         {
             err.write("cd: ");
             err.write(resolved);
-            err.write(": No such file or directory\r\n");
+            err.write(": No such file or directory");
+            err.newline();
             return;
         }
         if (info->type != filesystem::Info::Type::DIRECTORY)
         {
             err.write("cd: ");
             err.write(resolved);
-            err.write(": Not a directory\r\n");
+            err.write(": Not a directory");
+            err.newline();
             return;
         }
     }

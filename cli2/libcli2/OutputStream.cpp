@@ -12,6 +12,7 @@ void OutputStream::newline()
 {
     putChar('\r');
     putChar('\n');
+    flush();
 }
 
 void OutputStream::writeInt(int64_t v) 

@@ -14,13 +14,15 @@ int Man::run(const Arguments& args, ProgramContext& ctx)
 {
     if (args.size() < 2)
     {
-        ctx.output.write("Usage: man <program>\r\n");
+        ctx.output.write("Usage: man <program>");
+        ctx.output.newline();
         return 1;
     }
 
     if (not terminal)
     {
-        ctx.error.write("man: not attached to a terminal\r\n");
+        ctx.error.write("man: not attached to a terminal");
+        ctx.error.newline();
         return 1;
     }
 
@@ -31,28 +33,33 @@ int Man::run(const Arguments& args, ProgramContext& ctx)
         if (prog and prog->getName() == target)
         {
             // NAME
-            ctx.output.write("NAME\r\n");
+            ctx.output.write("NAME");
+            ctx.output.newline();
             ctx.output.write("    ");
             ctx.output.write(prog->getName());
             ctx.output.write(" - ");
             ctx.output.write(prog->getDescription());
-            ctx.output.write("\r\n");
+            ctx.output.newline();
 
             // SYNOPSIS
             etl::string_view synopsis = prog->getSynopsis();
             if (not synopsis.empty())
             {
-                ctx.output.write("\r\nSYNOPSIS\r\n");
+                ctx.output.newline();
+                ctx.output.write("SYNOPSIS");
+                ctx.output.newline();
                 ctx.output.write("    ");
                 ctx.output.write(synopsis);
-                ctx.output.write("\r\n");
+                ctx.output.newline();
             }
 
             // OPTIONS
             auto options = prog->getOptions();
             if (not options.empty())
             {
-                ctx.output.write("\r\nOPTIONS\r\n");
+                ctx.output.newline();
+                ctx.output.write("OPTIONS");
+                ctx.output.newline();
                 for (const auto& option : options)
                 {
                     ctx.output.write("    -");
@@ -62,12 +69,12 @@ int Man::run(const Arguments& args, ProgramContext& ctx)
                         ctx.output.putChar(' ');
                         ctx.output.write(option.metavar);
                     }
-                    ctx.output.write("\r\n");
+                    ctx.output.newline();
                     if (not option.description.empty())
                     {
                         ctx.output.write("        ");
                         ctx.output.write(option.description);
-                        ctx.output.write("\r\n");
+                        ctx.output.newline();
                     }
                 }
             }
@@ -78,6 +85,7 @@ int Man::run(const Arguments& args, ProgramContext& ctx)
 
     ctx.error.write("man: ");
     ctx.error.write(target);
-    ctx.error.write(": no manual entry\r\n");
+    ctx.error.write(": no manual entry");
+    ctx.error.newline();
     return 1;
 }

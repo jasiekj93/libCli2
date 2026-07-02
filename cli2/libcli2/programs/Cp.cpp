@@ -32,7 +32,7 @@ static int copyFile(cli2::filesystem::System& fs,
     auto* srcFile = fs.createFileHandle(src);
     if (not srcFile or not srcFile->open(Flags::READ_ONLY))
     {
-        err.write("cp: cannot read '"); err.write(src); err.write("'\r\n");
+        err.write("cp: cannot read '"); err.write(src); err.write("'"); err.newline();
         return 1;
     }
 
@@ -41,7 +41,7 @@ static int copyFile(cli2::filesystem::System& fs,
         not dstFile->open(Flags::WRITE_ONLY | Flags::CREATE | Flags::TRUNCATE))
     {
         srcFile->close();
-        err.write("cp: cannot write '"); err.write(dst); err.write("'\r\n");
+        err.write("cp: cannot write '"); err.write(dst); err.write("'"); err.newline();
         return 1;
     }
 
@@ -79,7 +79,8 @@ int Cp::run(const Arguments& args, ProgramContext& ctx)
 {
     if (not ctx.hasFilesystem())
     {
-        ctx.error.write("cp: no filesystem available\r\n");
+        ctx.error.write("cp: no filesystem available");
+        ctx.error.newline();
         return 1;
     }
 
@@ -94,7 +95,8 @@ int Cp::run(const Arguments& args, ProgramContext& ctx)
 
     if (static_cast<int>(args.size()) - firstArg < 2)
     {
-        ctx.error.write("cp: missing file operand\r\n");
+        ctx.error.write("cp: missing file operand");
+        ctx.error.newline();
         return 1;
     }
 
@@ -128,7 +130,8 @@ int Cp::run(const Arguments& args, ProgramContext& ctx)
             {
                 ctx.error.write("cp: -r not specified; omitting directory '");
                 ctx.error.write(src);
-                ctx.error.write("'\r\n");
+                ctx.error.write("'");
+                ctx.error.newline();
                 return 1;
             }
             // Recursive directory copy: make dst dir and copy each entry
@@ -164,7 +167,8 @@ int Cp::run(const Arguments& args, ProgramContext& ctx)
         {
             ctx.error.write("cp: target '");
             ctx.error.write(dst);
-            ctx.error.write("' is not a directory\r\n");
+            ctx.error.write("' is not a directory");
+            ctx.error.newline();
             return 1;
         }
         for (int i = firstArg; i < lastArg; ++i)

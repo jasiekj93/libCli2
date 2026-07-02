@@ -52,12 +52,14 @@ int Crc32::run(const Arguments& args, ProgramContext& ctx)
 {
     if (args.size() < 2)
     {
-        ctx.error.write("crc32: missing file operand\r\n");
+        ctx.error.write("crc32: missing file operand");
+        ctx.error.newline();
         return 1;
     }
     if (not ctx.hasFilesystem())
     {
-        ctx.error.write("crc32: no filesystem available\r\n");
+        ctx.error.write("crc32: no filesystem available");
+        ctx.error.newline();
         return 1;
     }
     auto& fs = ctx.getFilesystem();
@@ -74,9 +76,8 @@ int Crc32::run(const Arguments& args, ProgramContext& ctx)
         {
             ctx.error.write("crc32: cannot open '");
             ctx.error.write(path);
-            ctx.error.write("'\r\n");
-            rc = 1;
-            continue;
+            ctx.error.write("'");
+            ctx.error.newline();
         }
 
         etl::array<uint8_t, 64> buf;
@@ -95,7 +96,7 @@ int Crc32::run(const Arguments& args, ProgramContext& ctx)
         ctx.output.putChar(' ');
         ctx.output.putChar(' ');
         ctx.output.write(path);
-        ctx.output.write("\r\n");
+        ctx.output.newline();
     }
     return rc;
 }

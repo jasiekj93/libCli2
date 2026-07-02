@@ -20,7 +20,8 @@ int Du::run(const Arguments& args, ProgramContext& ctx)
 {
     if (not ctx.hasFilesystem())
     {
-        ctx.error.write("du: no filesystem available\r\n");
+        ctx.error.write("du: no filesystem available");
+        ctx.error.newline();
         return 1;
     }
     auto& fs = ctx.getFilesystem();
@@ -44,22 +45,23 @@ int Du::run(const Arguments& args, ProgramContext& ctx)
 
     ctx.output.write("Size:      ");
     writeSize(ctx.output, totalBytes, human);
-    ctx.output.write("\r\n");
+    ctx.output.newline();
 
     ctx.output.write("Used:      ");
     writeSize(ctx.output, allocatedBytes, human);
-    ctx.output.write("\r\n");
+    ctx.output.newline();
 
     ctx.output.write("Available: ");
     writeSize(ctx.output, availableBytes, human);
-    ctx.output.write("\r\n");
+    ctx.output.newline();
 
     if (total > 0)
     {
         size_t pct = (allocated * 100u) / total;
         ctx.output.write("Use%:      ");
         ctx.output << (uint64_t)pct;
-        ctx.output.write("%\r\n");
+        ctx.output.write("%");
+        ctx.output.newline();
     }
 
     return 0;

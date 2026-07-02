@@ -22,7 +22,8 @@ int Ls::run(const Arguments& args, ProgramContext& ctx)
 {
     if (not ctx.hasFilesystem())
     {
-        ctx.error.write("ls: no filesystem available\r\n");
+        ctx.error.write("ls: no filesystem available");
+        ctx.error.newline();
         return 1;
     }
 
@@ -54,7 +55,8 @@ int Ls::run(const Arguments& args, ProgramContext& ctx)
             if (static_cast<int>(args.size()) - firstPath > 1)
             {
                 ctx.output.write(path);
-                ctx.output.write(":\r\n");
+                ctx.output.write(":");
+                ctx.output.newline();
             }
             listDir(ctx, path, longFormat, showHidden);
         }
@@ -72,7 +74,8 @@ void Ls::listDir(ProgramContext& ctx,
     {
         ctx.error.write("ls: cannot access '");
         ctx.error.write(path);
-        ctx.error.write("'\r\n");
+        ctx.error.write("'");
+        ctx.error.newline();
         return;
     }
 
@@ -102,7 +105,7 @@ void Ls::listDir(ProgramContext& ctx,
         if (entry->type == cli2::filesystem::Info::Type::DIRECTORY and not longFormat)
             ctx.output.putChar('/');
 
-        ctx.output.write("\r\n");
+        ctx.output.newline();
     }
     dir->close();
 }

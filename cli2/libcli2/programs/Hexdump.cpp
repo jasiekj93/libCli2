@@ -34,12 +34,14 @@ int Hexdump::run(const Arguments& args, ProgramContext& ctx)
 {
     if (args.size() < 2)
     {
-        ctx.error.write("hexdump: missing file operand\r\n");
+        ctx.error.write("hexdump: missing file operand");
+        ctx.error.newline();
         return 1;
     }
     if (not ctx.hasFilesystem())
     {
-        ctx.error.write("hexdump: no filesystem available\r\n");
+        ctx.error.write("hexdump: no filesystem available");
+        ctx.error.newline();
         return 1;
     }
     auto& fs = ctx.getFilesystem();
@@ -52,7 +54,8 @@ int Hexdump::run(const Arguments& args, ProgramContext& ctx)
     {
         ctx.error.write("hexdump: cannot open '");
         ctx.error.write(path);
-        ctx.error.write("'\r\n");
+        ctx.error.write("'");
+        ctx.error.newline();
         return 1;
     }
 
@@ -90,7 +93,8 @@ int Hexdump::run(const Arguments& args, ProgramContext& ctx)
             char c = static_cast<char>(row[i]);
             ctx.output.putChar((c >= 0x20 && c < 0x7f) ? c : '.');
         }
-        ctx.output.write("|\r\n");
+        ctx.output.write("|");
+        ctx.output.newline();
 
         offset += static_cast<uint32_t>(got);
         if (got < ROW) 
@@ -99,7 +103,7 @@ int Hexdump::run(const Arguments& args, ProgramContext& ctx)
 
     // Final offset line (like `xxd` / `od` style)
     writeHexOffset(ctx.output, offset);
-    ctx.output.write("\r\n");
+    ctx.output.newline();
 
     file->close();
     return 0;

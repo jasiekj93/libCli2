@@ -25,18 +25,22 @@ int Ed::run(const Arguments& args, ProgramContext& ctx)
 {
     if (not terminal)
     {
-        ctx.error.write("ed: not attached to a terminal\r\n");
+        ctx.error.write("ed: not attached to a terminal");
+        ctx.error.newline();
         return 1;
     }
     if (args.size() < 2)
     {
-        ctx.error.write("ed: missing file operand\r\n");
-        ctx.error.write("Usage: ed <path>\r\n");
+        ctx.error.write("ed: missing file operand");
+        ctx.error.newline();
+        ctx.error.write("Usage: ed <path>");
+        ctx.error.newline();
         return 1;
     }
     if (not ctx.hasFilesystem())
     {
-        ctx.error.write("ed: no filesystem available\r\n");
+        ctx.error.write("ed: no filesystem available");
+        ctx.error.newline();
         return 1;
     }
 
