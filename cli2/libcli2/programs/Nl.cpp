@@ -39,7 +39,7 @@ static int numberLines(OutputStream& out, InputStream& in)
             out.writeUInt(static_cast<uint64_t>(lineNum++));
             out.write("\t");
             out.write(etl::string_view(line.data(), line.size()));
-            out.write("\r\n");
+            out.newline();
             line.clear();
         }
         else if (c != '\r')
@@ -53,7 +53,7 @@ static int numberLines(OutputStream& out, InputStream& in)
         out.writeUInt(static_cast<uint64_t>(lineNum));
         out.write("\t");
         out.write(etl::string_view(line.data(), line.size()));
-        out.write("\r\n");
+        out.newline();
     }
     return 0;
 }
@@ -89,7 +89,7 @@ static int numberFile(OutputStream& out,
                 out.writeUInt(static_cast<uint64_t>(lineNum++));
                 out.write("\t");
                 out.write(etl::string_view(line.data(), line.size()));
-                out.write("\r\n");
+                out.newline();
                 line.clear();
             }
             else if (c != '\r')
@@ -105,7 +105,7 @@ static int numberFile(OutputStream& out,
         out.writeUInt(static_cast<uint64_t>(lineNum));
         out.write("\t");
         out.write(etl::string_view(line.data(), line.size()));
-        out.write("\r\n");
+        out.newline();
     }
     file->close();
     return 0;
