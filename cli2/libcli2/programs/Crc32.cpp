@@ -95,7 +95,7 @@ int Crc32::run(const Arguments& args, ProgramContext& ctx)
         ctx.output.putChar(' ');
         ctx.output.putChar(' ');
         ctx.output.write(path);
-        ctx.output.write("\r\n");
+        ctx.output.newline();
     }
     return rc;
 }

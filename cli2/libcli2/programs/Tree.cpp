@@ -54,7 +54,7 @@ int Tree::run(const Arguments& args, ProgramContext& ctx)
     }
 
     ctx.output.write(startPath);
-    ctx.output.write("\r\n");
+    ctx.output.newline();
 
     char   prefix[MAX_DEPTH * 4 + 1] = {};
     size_t dirs  = 0;
@@ -122,7 +122,7 @@ void Tree::walk(ProgramContext& ctx,
         if (isDir) 
             ctx.output.putChar('/');
 
-        ctx.output.write("\r\n");
+        ctx.output.newline();
 
         if (isDir)
         {

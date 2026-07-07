@@ -44,15 +44,15 @@ int Du::run(const Arguments& args, ProgramContext& ctx)
 
     ctx.output.write("Size:      ");
     writeSize(ctx.output, totalBytes, human);
-    ctx.output.write("\r\n");
+    ctx.output.newline();
 
     ctx.output.write("Used:      ");
     writeSize(ctx.output, allocatedBytes, human);
-    ctx.output.write("\r\n");
+    ctx.output.newline();
 
     ctx.output.write("Available: ");
     writeSize(ctx.output, availableBytes, human);
-    ctx.output.write("\r\n");
+    ctx.output.newline();
 
     if (total > 0)
     {

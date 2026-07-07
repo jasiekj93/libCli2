@@ -36,7 +36,7 @@ int Man::run(const Arguments& args, ProgramContext& ctx)
             ctx.output.write(prog->getName());
             ctx.output.write(" - ");
             ctx.output.write(prog->getDescription());
-            ctx.output.write("\r\n");
+            ctx.output.newline();
 
             // SYNOPSIS
             etl::string_view synopsis = prog->getSynopsis();
@@ -45,7 +45,7 @@ int Man::run(const Arguments& args, ProgramContext& ctx)
                 ctx.output.write("\r\nSYNOPSIS\r\n");
                 ctx.output.write("    ");
                 ctx.output.write(synopsis);
-                ctx.output.write("\r\n");
+                ctx.output.newline();
             }
 
             // OPTIONS
@@ -62,12 +62,12 @@ int Man::run(const Arguments& args, ProgramContext& ctx)
                         ctx.output.putChar(' ');
                         ctx.output.write(option.metavar);
                     }
-                    ctx.output.write("\r\n");
+                    ctx.output.newline();
                     if (not option.description.empty())
                     {
                         ctx.output.write("        ");
                         ctx.output.write(option.description);
-                        ctx.output.write("\r\n");
+                        ctx.output.newline();
                     }
                 }
             }

@@ -102,7 +102,7 @@ void Ls::listDir(ProgramContext& ctx,
         if (entry->type == cli2::filesystem::Info::Type::DIRECTORY and not longFormat)
             ctx.output.putChar('/');
 
-        ctx.output.write("\r\n");
+        ctx.output.newline();
     }
     dir->close();
 }

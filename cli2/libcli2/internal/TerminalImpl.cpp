@@ -93,9 +93,9 @@ void TerminalImpl::printLog(etl::string_view message)
     {
         // Terminal is in raw-key mode (e.g. inside ed/hexed).
         // Just print the message on a new line without disturbing the editor.
-        out.write("\r\n");
+        out.newline();
         out.write(message);
-        out.write("\r\n");
+        out.newline();
         return;
     }
 
@@ -104,7 +104,7 @@ void TerminalImpl::printLog(etl::string_view message)
 
     // 2. Print the log message.
     out.write(message);
-    out.write("\r\n");
+    out.newline();
 
     // 3. Restore the prompt.
     showPrompt();

@@ -99,7 +99,7 @@ int Hexdump::run(const Arguments& args, ProgramContext& ctx)
 
     // Final offset line (like `xxd` / `od` style)
     writeHexOffset(ctx.output, offset);
-    ctx.output.write("\r\n");
+    ctx.output.newline();
 
     file->close();
     return 0;

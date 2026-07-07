@@ -932,7 +932,7 @@ public:
                         : ch);
                 ctx.output.putChar(' ');
             }
-            ctx.output.write("\r\n");
+            ctx.output.newline();
         }
         return 0;
     }

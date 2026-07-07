@@ -87,7 +87,7 @@ static void printCounts(OutputStream& out,
     if (showWords) { out.writeUInt(static_cast<uint64_t>(cnt.words)); out.putChar(' '); }
     if (showBytes) { out.writeUInt(static_cast<uint64_t>(cnt.bytes)); out.putChar(' '); }
     if (not label.empty()) out.write(label);
-    out.write("\r\n");
+    out.newline();
 }
 
 int Wc::run(const Arguments& args, ProgramContext& ctx)
